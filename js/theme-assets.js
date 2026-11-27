@@ -36,6 +36,10 @@ import newsAvatar4Light160 from "../assets/responsive/news-160/news-avatar-4.web
 import newsAvatar4Light320 from "../assets/responsive/news-320/news-avatar-4.webp";
 import newsAvatar4Dark160 from "../assets/responsive/news-160/news-avatar-4-dark.webp";
 import newsAvatar4Dark320 from "../assets/responsive/news-320/news-avatar-4-dark.webp";
+import newsAvatar5Light160 from "../assets/responsive/news-160/news-avatar-5.webp";
+import newsAvatar5Light320 from "../assets/responsive/news-320/news-avatar-5.webp";
+import newsAvatar5Dark160 from "../assets/responsive/news-160/news-avatar-5-dark.webp";
+import newsAvatar5Dark320 from "../assets/responsive/news-320/news-avatar-5-dark.webp";
 import telegramLight from "../assets/telegram.svg";
 import telegramDark from "../assets/telegram-dark.svg";
 import viceChiefLight from "../assets/responsive/leadership/vice-chief.webp";
@@ -76,6 +80,10 @@ export const THEME_ASSETS = Object.freeze({
   "news-avatar-4-dark": newsAvatar4Dark320,
   "news-avatar-4-light-srcset": `${newsAvatar4Light160} 160w, ${newsAvatar4Light320} 320w`,
   "news-avatar-4-dark-srcset": `${newsAvatar4Dark160} 160w, ${newsAvatar4Dark320} 320w`,
+  "news-avatar-5-light": newsAvatar5Light320,
+  "news-avatar-5-dark": newsAvatar5Dark320,
+  "news-avatar-5-light-srcset": `${newsAvatar5Light160} 160w, ${newsAvatar5Light320} 320w`,
+  "news-avatar-5-dark-srcset": `${newsAvatar5Dark160} 160w, ${newsAvatar5Dark320} 320w`,
   "telegram-light": telegramLight,
   "telegram-dark": telegramDark,
   "vice-chief-light": viceChiefLight,
