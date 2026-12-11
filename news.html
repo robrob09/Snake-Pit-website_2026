@@ -204,15 +204,84 @@
           <article class="news-card" data-news-card>
             <div class="news-card__media">
               <img
+                src="assets/responsive/news-320/news-avatar-birthday.webp"
+                srcset="
+                  assets/responsive/news-160/news-avatar-birthday.webp 160w,
+                  assets/responsive/news-224/news-avatar-birthday.webp 224w,
+                  assets/responsive/news-320/news-avatar-birthday.webp 320w
+                "
+                sizes="(max-width: 560px) 112px, 122px"
+                width="320"
+                height="320"
+                decoding="async"
+                fetchpriority="high"
+                alt=""
+              />
+            </div>
+            <div class="news-card__intro">
+              <div class="news-card__headline">
+                <time class="news-card__kicker" datetime="2026-12-06">06.12.2026</time>
+                <h2 class="news-card__title">Змеиному логову — год!</h2>
+              </div>
+              <div class="news-card__meta">
+                <button
+                  class="news-card__toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="news-card-birthday-details"
+                  aria-label="Развернуть описание новости «Змеиному логову — год!»"
+                >
+                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                </button>
+                <p class="news-card__subtitle">
+                  Первый день рождения клана отметили двумя конкурсами на Сумеречном переулке.
+                </p>
+              </div>
+            </div>
+            <div
+              class="news-card__details"
+              id="news-card-birthday-details"
+              data-news-details
+              aria-hidden="true"
+              inert
+            >
+              <div class="news-card__body">
+                <p>
+                  На «Змеином марафоне» сыграли много партий, а в «Императорском flop» собирали
+                  покерные комбинации. Спасибо всем, кто провёл эту весёлую неделю с нами!
+                </p>
+                <p class="news-card__more">
+                  <a
+                    href="https://www.mafiaonline.ru/forum/viewtopic.php?id=534557"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Змеиный марафон на форуме</a
+                  >
+                </p>
+                <p class="news-card__more">
+                  <a
+                    href="https://www.mafiaonline.ru/forum/viewtopic.php?id=534558"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >«Императорский flop» на форуме</a
+                  >
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="news-card" data-news-card>
+            <div class="news-card__media">
+              <img
                 data-theme-src-light="news-avatar-5-light"
                 data-theme-src-dark="news-avatar-5-dark"
                 data-theme-srcset-light="news-avatar-5-light-srcset"
                 data-theme-srcset-dark="news-avatar-5-dark-srcset"
-                sizes="(max-width: 520px) 112px, 132px"
+                sizes="(max-width: 560px) 112px, 122px"
                 width="320"
                 height="299"
+                loading="lazy"
                 decoding="async"
-                fetchpriority="high"
                 alt=""
                 aria-hidden="true"
               />
@@ -273,9 +342,10 @@
                 data-theme-src-dark="news-avatar-4-dark"
                 data-theme-srcset-light="news-avatar-4-light-srcset"
                 data-theme-srcset-dark="news-avatar-4-dark-srcset"
-                sizes="(max-width: 520px) 112px, 132px"
+                sizes="(max-width: 560px) 112px, 122px"
                 width="320"
                 height="299"
+                loading="lazy"
                 decoding="async"
                 alt=""
                 aria-hidden="true"
@@ -339,7 +409,7 @@
                 data-theme-src-dark="news-avatar-3-dark"
                 data-theme-srcset-light="news-avatar-3-light-srcset"
                 data-theme-srcset-dark="news-avatar-3-dark-srcset"
-                sizes="(max-width: 520px) 112px, 132px"
+                sizes="(max-width: 560px) 112px, 122px"
                 width="320"
                 height="320"
                 loading="lazy"
@@ -401,7 +471,7 @@
                 data-theme-src-dark="news-avatar-2-dark"
                 data-theme-srcset-light="news-avatar-2-light-srcset"
                 data-theme-srcset-dark="news-avatar-2-dark-srcset"
-                sizes="(max-width: 520px) 112px, 132px"
+                sizes="(max-width: 560px) 112px, 122px"
                 width="320"
                 height="320"
                 loading="lazy"
@@ -464,7 +534,7 @@
                 data-theme-src-dark="news-avatar-1-dark"
                 data-theme-srcset-light="news-avatar-1-light-srcset"
                 data-theme-srcset-dark="news-avatar-1-dark-srcset"
-                sizes="(max-width: 520px) 112px, 132px"
+                sizes="(max-width: 560px) 112px, 122px"
                 width="320"
                 height="320"
                 loading="lazy"
@@ -536,7 +606,7 @@
                 data-theme-src-dark="news-avatar-0-dark"
                 data-theme-srcset-light="news-avatar-0-light-srcset"
                 data-theme-srcset-dark="news-avatar-0-dark-srcset"
-                sizes="(max-width: 520px) 112px, 132px"
+                sizes="(max-width: 560px) 112px, 122px"
                 width="320"
                 height="320"
                 loading="lazy"

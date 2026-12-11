@@ -244,6 +244,33 @@ test("news scrolling and expansion remain responsive", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("wrapped news cards leave space for the description at intermediate widths", async ({ page }) => {
+  for (const width of [521, 561, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/news.html", { waitUntil: "load" });
+
+    const cards = page.locator("[data-news-card]");
+    const overlappingCards = await cards.evaluateAll((elements) =>
+      elements.flatMap((card) => {
+        const title = card.querySelector(".news-card__title");
+        const headline = title.getBoundingClientRect();
+        const meta = card.querySelector(".news-card__meta").getBoundingClientRect();
+        const details = card.querySelector("[data-news-details]").getBoundingClientRect();
+        return headline.bottom > meta.top + 1 || meta.bottom > details.top + 1
+          ? [title.textContent.trim()]
+          : [];
+      })
+    );
+    expect(overlappingCards, `news card layout at ${width}px`).toEqual([]);
+
+    const toggle = cards.first().locator(".news-card__toggle");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  }
+});
+
 test("same-page anchors, Back/Forward, and cross-page navigation stay predictable", async ({
   page,
 }) => {
