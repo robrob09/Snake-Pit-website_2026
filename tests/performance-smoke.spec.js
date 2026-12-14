@@ -475,6 +475,7 @@ test("mobile navigation is opaque and the hero symbol uses the available space",
 
 test("menu state and navigation timing match the visible section", async ({ page }) => {
   const errors = collectPageErrors(page);
+  await page.clock.install();
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/index.html", { waitUntil: "load" });
 
@@ -499,27 +500,33 @@ test("menu state and navigation timing match the visible section", async ({ page
   expect(initialVisuals.symbolWidth).toBeGreaterThan(240);
   expect(initialVisuals.menuDuration).toBeGreaterThanOrEqual(0.45);
 
-  await page.evaluate(() => {
-    window.__snakeScrollMeasurement = { start: null, last: null };
-    document.addEventListener(
-      "click",
-      (event) => {
-        if (event.target.closest('.site-header a[href="#team"]')) {
-          window.__snakeScrollMeasurement.start = performance.now();
-        }
-      },
-      { capture: true }
-    );
-    window.addEventListener(
-      "scroll",
-      () => {
-        window.__snakeScrollMeasurement.last = performance.now();
-      },
-      { passive: true }
-    );
+  // Measure animation requests on a virtual clock. Native scroll events may be
+  // coalesced or delivered late by the compositor under CI load.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+  await page.locator('.site-header a[href="#team"]').evaluate((link) => {
+    const scrollTo = window.scrollTo;
+    const target = document.querySelector("#team").getBoundingClientRect().top + window.scrollY;
+    const headerHeight = document.querySelector(".site-header").getBoundingClientRect().height;
+    const calls = [];
+    window.scrollTo = function (...args) {
+      calls.push({ time: performance.now(), top: args[0]?.top });
+      return scrollTo.apply(window, args);
+    };
+    window.__snakeScrollMeasurement = { scrollTo, calls, target: Math.round(target - headerHeight), start: performance.now() };
+    link.click();
   });
+  await page.clock.runFor(510);
+  const measurement = await page.evaluate(() => {
+    const { scrollTo, calls, target, start } = window.__snakeScrollMeasurement;
+    window.scrollTo = scrollTo;
+    return { updates: calls.length, remaining: Math.abs(calls.at(-1)?.top - target), duration: calls.at(-1)?.time - start };
+  });
+  await page.clock.resume();
+  expect(measurement.updates).toBeGreaterThan(2);
+  expect(measurement.remaining).toBeLessThan(2);
+  expect(measurement.duration).toBeGreaterThanOrEqual(450);
+  expect(measurement.duration).toBeLessThanOrEqual(510);
 
-  await page.locator('.site-header a[href="#team"]').click();
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -529,13 +536,6 @@ test("menu state and navigation timing match the visible section", async ({ page
       })
     )
     .toBeLessThan(2);
-
-  const scrollDuration = await page.evaluate(() => {
-    const measurement = window.__snakeScrollMeasurement;
-    return measurement.last - measurement.start;
-  });
-  expect(scrollDuration).toBeGreaterThanOrEqual(450);
-  expect(scrollDuration).toBeLessThanOrEqual(510);
 
   await expect(page.locator('.side-menu__link[href="#team"]')).toHaveClass(/is-active/);
   const headerWidthBefore = await page.locator(".site-header").evaluate((header) => {
