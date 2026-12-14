@@ -34,7 +34,7 @@ const expectBackgroundAvailable = async (page) => {
   }
 };
 
-test("drawer keeps one stationary toggle and traps focus across the menu on every page", async ({ page }) => {
+test("drawer keeps one stationary toggle and keeps focus in the header and menu on every page", async ({ page }) => {
   const pages = [
     { path: "/index.html", link: '#team', url: /index\.html#team$/ },
     { path: "/news.html", link: "index.html#team", url: /index\.html#team$/ },
@@ -64,7 +64,7 @@ test("drawer keeps one stationary toggle and traps focus across the menu on ever
       .poll(() =>
         page
           .locator(".site-header a")
-          .evaluateAll((elements) => elements.every((element) => element.hasAttribute("inert")))
+          .evaluateAll((elements) => elements.every((element) => !element.hasAttribute("inert")))
       )
       .toBe(true);
     await expect(page.locator("main")).toHaveAttribute("inert", "");
@@ -99,18 +99,18 @@ test("drawer keeps one stationary toggle and traps focus across the menu on ever
     ).toHaveCount(1);
     await expect(drawer.locator("button")).toHaveCount(0);
 
+    const firstHeaderLink = page.locator(".site-header a:visible").first();
+    await close.focus();
+    await page.keyboard.press("Tab");
+    await expect(focusableElements.first()).toBeFocused();
+
     await focusableElements.last().focus();
     await page.keyboard.press("Tab");
-    await expect(themeToggle).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(close).toBeFocused();
-    await page.keyboard.press("Shift+Tab");
-    await expect(themeToggle).toBeFocused();
+    await expect(firstHeaderLink).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(focusableElements.last()).toBeFocused();
 
-    // The drawer makes the document content inert while these controls remain active.
-    const axeResults = await new AxeBuilder({ page }).include(".side-menu").include(".nav-actions").analyze();
+    const axeResults = await new AxeBuilder({ page }).include(".side-menu").include(".site-header").analyze();
     expect(axeResults.violations).toEqual([]);
 
     await close.focus();
@@ -133,6 +133,24 @@ test("drawer keeps one stationary toggle and traps focus across the menu on ever
     await expect(page).toHaveURL(currentPage.url);
     await expect(drawer).toHaveAttribute("inert", "");
   }
+});
+
+test("header links navigate while the drawer is open", async ({ page }) => {
+  await page.goto("/index.html", { waitUntil: "load" });
+  const drawer = page.locator(".side-menu");
+  const teamLink = page.locator('.site-header a[href="#team"]');
+
+  await openMenu(page);
+  await teamLink.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/index\.html#team$/);
+  await expect(drawer).toHaveAttribute("inert", "");
+  await expect(teamLink).toBeFocused();
+
+  await openMenu(page);
+  await page.locator('.site-header a[href="developments.html"]').click();
+  await expect(page).toHaveURL(/developments\.html$/);
+  await expect(drawer).toHaveAttribute("inert", "");
 });
 
 test("drawer locks background scroll only while open and restores its position", async ({ page }) => {

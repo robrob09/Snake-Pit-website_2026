@@ -595,46 +595,23 @@ import { resolveThemeAsset } from "./theme-assets.js";
   };
 
   const getMenuFocusableElements = () => {
-    if (!sideMenu) {
-      return [];
-    }
+    const focusableSelector =
+      "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-    const drawerElements = Array.from(
-      sideMenu.querySelectorAll(
-        "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
-      )
-    ).filter(
-      (element) =>
-        element &&
-        !element.hasAttribute("inert") &&
-        element.getClientRects().length > 0
-    );
-
-    const headerElements = [themeToggle, menuToggle].filter(
-      (element) =>
-        element &&
-        !element.hasAttribute("inert") &&
-        element.getClientRects().length > 0
-    );
-
-    return [...headerElements, ...drawerElements];
+    return [siteHeader, sideMenu]
+      .filter(Boolean)
+      .flatMap((region) => Array.from(region.querySelectorAll(focusableSelector)))
+      .filter((element) => !element.closest("[inert]") && element.getClientRects().length > 0);
   };
 
   const setBackgroundInert = (isInert) => {
     Array.from(body.children).forEach((element) => {
-      if (element === sideMenu || element === overlay || element.tagName === "SCRIPT") {
-        return;
-      }
-
-      if (element === siteHeader && menuToggle) {
-        element
-          .querySelectorAll(
-            "a[href], button, input, select, textarea, [tabindex]"
-          )
-          .forEach((control) => {
-            const staysInteractive = control === menuToggle || control === themeToggle;
-            control.toggleAttribute("inert", isInert && !staysInteractive);
-          });
+      if (
+        element === siteHeader ||
+        element === sideMenu ||
+        element === overlay ||
+        element.tagName === "SCRIPT"
+      ) {
         return;
       }
 
@@ -916,7 +893,7 @@ import { resolveThemeAsset } from "./theme-assets.js";
         };
 
         if (menuIsOpen) {
-          closeMenu();
+          closeMenu({ restoreFocus: !siteHeader?.contains(link) });
           scheduleNavigationScroll(performScroll);
           return;
         }
