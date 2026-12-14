@@ -80,11 +80,11 @@
     <link rel="stylesheet" href="css/party-tools.css" />
     <link rel="stylesheet" href="css/developments.css" />
     <script type="module" src="js/main.js"></script>
-    <script type="module" src="js/developments.js"></script>
+    <script type="module" src="js/tool-location.js"></script>
   </head>
   <body class="inner-page developments-page">
     <header class="site-header">
-      <div class="site-header__inner">
+      <nav class="site-header__inner" aria-label="Основная навигация">
         <a class="site-logo" href="index.html#top" aria-label="На главную страницу">
           <img
             data-theme-src-light="icon-light"
@@ -95,67 +95,63 @@
           />
         </a>
 
-        <nav class="site-nav" aria-label="Основная навигация">
-          <div class="nav-inner">
-            <div class="nav-links" role="group" aria-label="Разделы главной страницы">
-              <a class="nav-link" href="index.html#top" data-section-link="top">Главная</a>
-              <a class="nav-link" href="index.html#team" data-section-link="team">О нас</a>
-              <a class="nav-link" href="index.html#rules" data-section-link="rules">Устав</a>
-              <a class="nav-link" href="index.html#contacts" data-section-link="contacts"
-                >Контакты</a
-              >
-            </div>
+        <div class="nav-links">
+          <a class="nav-link" href="index.html#top" data-section-link="top">Главная</a>
+          <a class="nav-link" href="index.html#team" data-section-link="team">О нас</a>
+          <a class="nav-link" href="index.html#rules" data-section-link="rules">Устав</a>
+          <a class="nav-link" href="index.html#contacts" data-section-link="contacts"
+            >Контакты</a
+          >
+        </div>
+        <a class="nav-link nav-link--developments is-active" href="developments.html" aria-label="Наши разработки" aria-current="page">Разработки</a>
+        <div class="nav-actions">
+          <button
+            class="theme-toggle"
+            type="button"
+            data-theme-toggle
+            aria-label="Переключить тему"
+            aria-pressed="false"
+          >
+            <img
+              class="theme-toggle__icon theme-toggle__icon--light"
+              src="assets/icons/light-mode.svg"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="theme-toggle__icon theme-toggle__icon--dark"
+              src="assets/icons/dark-mode.svg"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
 
-            <div class="nav-actions">
-              <button
-                class="theme-toggle"
-                type="button"
-                data-theme-toggle
-                aria-label="Переключить тему"
-                aria-pressed="false"
-              >
-                <img
-                  class="theme-toggle__icon theme-toggle__icon--light"
-                  src="assets/icons/light-mode.svg"
-                  width="512"
-                  height="512"
-                  alt=""
-                  aria-hidden="true"
-                />
-                <img
-                  class="theme-toggle__icon theme-toggle__icon--dark"
-                  src="assets/icons/dark-mode.svg"
-                  width="512"
-                  height="512"
-                  alt=""
-                  aria-hidden="true"
-                />
-              </button>
-
-              <button
-                class="menu-toggle"
-                type="button"
-                aria-label="Открыть боковое меню"
-                aria-controls="sideMenu"
-                aria-expanded="false"
-              >
-                <img
-                  class="menu-toggle__icon"
-                  src="assets/icons/hamburger-dark.svg"
-                  data-menu-icon-hamburger-light="hamburger-light"
-                  data-menu-icon-hamburger-dark="hamburger-dark"
-                  data-menu-icon-close-light="close-light"
-                  data-menu-icon-close-dark="close-dark"
-                  width="512"
-                  height="512"
-                  alt=""
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
-        </nav>
-      </div>
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Открыть боковое меню"
+            aria-controls="sideMenu"
+            aria-expanded="false"
+          >
+            <img
+              class="menu-toggle__icon"
+              src="assets/icons/hamburger-dark.svg"
+              data-menu-icon-hamburger-light="hamburger-light"
+              data-menu-icon-hamburger-dark="hamburger-dark"
+              data-menu-icon-close-light="close-light"
+              data-menu-icon-close-dark="close-dark"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </nav>
     </header>
 
     <div class="menu-overlay" data-menu-overlay></div>
@@ -196,11 +192,10 @@
     <main class="party-tools tool-directory" id="top">
       <header class="party-tools__intro">
         <h1>Наши разработки</h1>
-        <p>Инструменты для партий «Мафии онлайн»</p>
       </header>
 
-      <div class="tool-choices">
-        <a class="tool-choice" href="party.html" aria-labelledby="processing-title">
+      <nav class="tool-choices" aria-label="Все инструменты">
+        <a class="tool-choice" href="party.html" data-party-link aria-labelledby="processing-title">
           <span class="tool-choice__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="26" height="26">
               <path d="M5 3.5h11a2 2 0 0 1 2 2V12M5 3.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h7M7 8h7M7 12h4"/>
@@ -208,17 +203,40 @@
             </svg>
           </span>
           <span class="tool-choice__copy">
-            <strong id="processing-title">Обработка партии</strong>
-            <small>Живой лог, калькулятор Сумрака и поиск мороза</small>
+            <strong id="processing-title">Живой лог</strong>
+            <small>Сообщения и действия игроков по ходу партии</small>
           </span>
-          <span class="tool-choice__action" aria-hidden="true">
-            <span>Открыть</span>
-            <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-          </span>
+          <svg class="tool-choice__arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </a>
 
-        <button class="tool-choice timeout-toggle" type="button" aria-controls="player-timeouts"
-          aria-expanded="false" aria-labelledby="timeouts-title timeout-action">
+        <a class="tool-choice" href="calculator.html" data-party-link aria-labelledby="calculator-title">
+          <span class="tool-choice__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26">
+              <rect x="5" y="3" width="14" height="18" rx="2"/>
+              <path d="M8.5 7h7m-7 5h1m5 0h1m-7 4h1m5 0h1"/>
+            </svg>
+          </span>
+          <span class="tool-choice__copy">
+            <strong id="calculator-title">Калькулятор Сумрака</strong>
+            <small>Репутация и статус игроков Сумеречного переулка</small>
+          </span>
+          <svg class="tool-choice__arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+
+        <a class="tool-choice" href="freeze.html" data-party-link aria-labelledby="freeze-title">
+          <span class="tool-choice__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26">
+              <path d="M12 3v18M4.2 7.5l15.6 9m-15.6 0 15.6-9M9 5l3 3 3-3M9 19l3-3 3 3M5 11l4-1-1-4m11 7-4 1 1 4M5 13l4 1-1 4m11-7-4-1 1-4"/>
+            </svg>
+          </span>
+          <span class="tool-choice__copy">
+            <strong id="freeze-title">Поиск мороза</strong>
+            <small>Подтверждённые и возможные цели босса по ходам</small>
+          </span>
+          <svg class="tool-choice__arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+
+        <a class="tool-choice tool-choice--timeouts" href="timeouts.html" data-party-link aria-labelledby="timeouts-title">
           <span class="tool-choice__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="26" height="26">
               <path d="M3 5v5h5M3.3 10a9 9 0 1 1 2 8.2M12 7v5l3 2"/>
@@ -228,43 +246,9 @@
             <strong id="timeouts-title">Тайм-ауты</strong>
             <small>История выходов игроков и серии без тайм-аутов</small>
           </span>
-          <span class="tool-choice__action">
-            <span id="timeout-action">Показать</span>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
-          </span>
-        </button>
-
-        <section id="player-timeouts" class="disclosure timeout-tool" aria-labelledby="timeouts-title" inert>
-          <div class="disclosure__clip">
-            <div class="timeout-content">
-              <form class="party-id-form timeout-search" data-timeout-form>
-                <div class="timeout-search__header">
-                  <label for="timeout-nicknames">Поиск по никам и псевдонимам</label>
-                  <button class="text-action" type="button" data-timeout-clear hidden>Сбросить</button>
-                </div>
-                <div class="party-id-entry">
-                  <input id="timeout-nicknames" name="nickname" autocomplete="off" maxlength="1600"
-                    placeholder="Ники через запятую" aria-describedby="timeout-help" />
-                  <button class="party-button" type="submit">Найти</button>
-                </div>
-                <p id="timeout-help">Можно указать несколько ников одного игрока.</p>
-              </form>
-              <p class="party-status" role="status" data-timeout-status hidden></p>
-              <div class="disclosure timeout-results">
-                <div class="disclosure__clip">
-                  <p class="timeout-streak" data-timeout-streak hidden></p>
-                  <ol class="timeout-list" aria-label="Тайм-ауты от новых к старым" data-timeout-list></ol>
-                  <div class="timeout-actions">
-                    <button class="party-button" type="button" data-timeout-more hidden>Показать более старые</button>
-                    <button class="text-action" type="button" data-timeout-latest hidden>К свежим</button>
-                  </div>
-                  <p class="timeout-coverage" data-timeout-coverage hidden></p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
+          <svg class="tool-choice__arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+      </nav>
     </main>
 
     <footer class="site-footer">

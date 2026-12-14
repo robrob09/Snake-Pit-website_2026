@@ -87,7 +87,7 @@
   </head>
   <body class="inner-page">
     <header class="site-header">
-      <div class="site-header__inner">
+      <nav class="site-header__inner" aria-label="Основная навигация">
         <a class="site-logo" href="index.html#top" aria-label="На главную страницу">
           <img
             data-theme-src-light="icon-light"
@@ -98,67 +98,63 @@
           />
         </a>
 
-        <nav class="site-nav" aria-label="Основная навигация">
-          <div class="nav-inner">
-            <div class="nav-links" role="group" aria-label="Разделы главной страницы">
-              <a class="nav-link" href="index.html#top" data-section-link="top">Главная</a>
-              <a class="nav-link" href="index.html#team" data-section-link="team">О нас</a>
-              <a class="nav-link" href="index.html#rules" data-section-link="rules">Устав</a>
-              <a class="nav-link" href="index.html#contacts" data-section-link="contacts"
-                >Контакты</a
-              >
-            </div>
+        <div class="nav-links">
+          <a class="nav-link" href="index.html#top" data-section-link="top">Главная</a>
+          <a class="nav-link" href="index.html#team" data-section-link="team">О нас</a>
+          <a class="nav-link" href="index.html#rules" data-section-link="rules">Устав</a>
+          <a class="nav-link" href="index.html#contacts" data-section-link="contacts"
+            >Контакты</a
+          >
+        </div>
+        <a class="nav-link nav-link--developments" href="developments.html" aria-label="Наши разработки">Разработки</a>
+        <div class="nav-actions">
+          <button
+            class="theme-toggle"
+            type="button"
+            data-theme-toggle
+            aria-label="Переключить тему"
+            aria-pressed="false"
+          >
+            <img
+              class="theme-toggle__icon theme-toggle__icon--light"
+              src="assets/icons/light-mode.svg"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="theme-toggle__icon theme-toggle__icon--dark"
+              src="assets/icons/dark-mode.svg"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
 
-            <div class="nav-actions">
-              <button
-                class="theme-toggle"
-                type="button"
-                data-theme-toggle
-                aria-label="Переключить тему"
-                aria-pressed="false"
-              >
-                <img
-                  class="theme-toggle__icon theme-toggle__icon--light"
-                  src="assets/icons/light-mode.svg"
-                  width="512"
-                  height="512"
-                  alt=""
-                  aria-hidden="true"
-                />
-                <img
-                  class="theme-toggle__icon theme-toggle__icon--dark"
-                  src="assets/icons/dark-mode.svg"
-                  width="512"
-                  height="512"
-                  alt=""
-                  aria-hidden="true"
-                />
-              </button>
-
-              <button
-                class="menu-toggle"
-                type="button"
-                aria-label="Открыть боковое меню"
-                aria-controls="sideMenu"
-                aria-expanded="false"
-              >
-                <img
-                  class="menu-toggle__icon"
-                  src="assets/icons/hamburger-dark.svg"
-                  data-menu-icon-hamburger-light="hamburger-light"
-                  data-menu-icon-hamburger-dark="hamburger-dark"
-                  data-menu-icon-close-light="close-light"
-                  data-menu-icon-close-dark="close-dark"
-                  width="512"
-                  height="512"
-                  alt=""
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
-        </nav>
-      </div>
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Открыть боковое меню"
+            aria-controls="sideMenu"
+            aria-expanded="false"
+          >
+            <img
+              class="menu-toggle__icon"
+              src="assets/icons/hamburger-dark.svg"
+              data-menu-icon-hamburger-light="hamburger-light"
+              data-menu-icon-hamburger-dark="hamburger-dark"
+              data-menu-icon-close-light="close-light"
+              data-menu-icon-close-dark="close-dark"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </nav>
     </header>
 
     <div class="menu-overlay" data-menu-overlay></div>

@@ -26,6 +26,7 @@ function messageRow(message) {
 
 function rosterItem(player) {
   const item = node("li");
+  item.dataset.playerName = player.nickname;
   item.dataset.status = player.status;
   item.dataset.freeze = player.freeze;
   const avatar = node("span", [...player.nickname.trim()][0]?.toLocaleUpperCase("ru") || "·");
@@ -97,7 +98,7 @@ export function createLiveLog(panel, onParty) {
     revision = data.revision;
     finished = data.party.is_over && data.party.complete && data.status === "ready";
     if (finished) advanceAfter = Date.now() + 3000;
-    const info = JSON.stringify([data.party.id, data.party.street, data.party.state, data.party.is_over]);
+    const info = JSON.stringify([data.party.id, data.party.street, data.party.state, data.party.is_over, data.party.can_have_boss]);
     if (info !== partyKey) {
       partyKey = info;
       onParty(data.party);
@@ -107,6 +108,7 @@ export function createLiveLog(panel, onParty) {
     if (rosterKey !== key) {
       roster.hidden = data.party.is_over || !data.players.length;
       players.replaceChildren(...(roster.hidden ? [] : data.players.map(rosterItem)));
+      panel.filter.refresh();
       playerCount.textContent = `(${data.players.length})`;
       rosterKey = key;
     }
@@ -144,9 +146,11 @@ export function createLiveLog(panel, onParty) {
       if (request !== active) return;
       failures = data.status === "unavailable" ? failures + 1 : 0;
       missing = data.status === "not_found";
-      if (data.party && !(data.status === "stale" && data.count < displayed.length)) render(data);
+      const rollsBack = data.status === "stale" && displayed.length && (data.reset || data.count < displayed.length);
+      if (data.party && !rollsBack) render(data);
       const status = data.status === "stale" && !displayed.length ? statuses.pending : statuses[data.status];
-      showText(panel.status, status || (displayed.length ? "" : "В логе пока нет сообщений."));
+      const incomplete = data.party?.complete === false && data.party.is_over ? "Загружаем итоговый лог…" : "";
+      showText(panel.status, incomplete || status || (displayed.length ? "" : "В логе пока нет сообщений."));
     } catch {
       if (request !== active) return;
       failures += 1;
@@ -192,6 +196,6 @@ export function createLiveLog(panel, onParty) {
       else refresh();
     },
     refresh,
-    canAdvance: () => missing || (finished && Date.now() >= advanceAfter),
+    canAdvance: () => missing || failures >= 3 || (finished && Date.now() >= advanceAfter),
   };
 }

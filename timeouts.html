@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Выходы игроков «Мафии онлайн» по тайм-ауту, серии между ними и поиск по никам и псевдонимам." />
+    <link rel="canonical" href="https://snakepit.ru/timeouts.html" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Змеиное логово" />
+    <meta property="og:title" content="Тайм-ауты | Змеиное логово" />
+    <meta property="og:description" content="Выходы игроков «Мафии онлайн» по тайм-ауту, серии между ними и поиск по никам и псевдонимам." />
+    <meta property="og:url" content="https://snakepit.ru/timeouts.html" />
+    <meta property="og:image" content="https://snakepit.ru/social-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Тайм-ауты | Змеиное логово" />
+    <meta name="twitter:description" content="Выходы игроков «Мафии онлайн» по тайм-ауту, серии между ними и поиск по никам и псевдонимам." />
+    <meta name="twitter:image" content="https://snakepit.ru/social-image.png" />
+    <meta name="theme-color" content="#08131f" />
+    <title>Тайм-ауты | Змеиное логово</title>
+    <link
+      rel="icon"
+      href="assets/icon-dark.svg"
+      type="image/svg+xml"
+      data-theme-favicon
+      data-theme-src-light="icon-light"
+      data-theme-src-dark="icon-dark"
+    />
+    <script>
+      (() => {
+        let theme = "dark";
+        try {
+          const savedTheme = localStorage.getItem("theme");
+          theme =
+            savedTheme === "light" || savedTheme === "dark"
+              ? savedTheme
+              : matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+        } catch {
+          theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        }
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content =
+          theme === "light" ? "#f6f8f3" : "#08131f";
+
+        const initialHash = location.hash;
+        window.__snakeInitialHash = initialHash;
+        window.__snakeManualScroll = false;
+
+        if (initialHash) {
+          history.replaceState(history.state, "", location.pathname + location.search);
+          const markManualScroll = () => {
+            window.__snakeManualScroll = true;
+          };
+          addEventListener("wheel", markManualScroll, { capture: true, passive: true });
+          addEventListener("touchstart", markManualScroll, { capture: true, passive: true });
+          addEventListener("pointerdown", markManualScroll, { capture: true, passive: true });
+          addEventListener(
+            "keydown",
+            (event) => {
+              if (
+                event.key === "ArrowUp" ||
+                event.key === "ArrowDown" ||
+                event.key === "PageUp" ||
+                event.key === "PageDown" ||
+                event.key === "Home" ||
+                event.key === "End" ||
+                event.key === " "
+              ) {
+                markManualScroll();
+              }
+            },
+            { capture: true }
+          );
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/party-tools.css" />
+    <link rel="stylesheet" href="css/timeouts.css" />
+    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/tool-location.js"></script>
+    <script type="module" src="js/timeout-feed.js"></script>
+  </head>
+  <body class="inner-page developments-page">
+    <header class="site-header">
+      <nav class="site-header__inner" aria-label="Основная навигация">
+        <a class="site-logo" href="index.html#top" aria-label="На главную страницу">
+          <img
+            data-theme-src-light="icon-light"
+            data-theme-src-dark="icon-dark"
+            width="128"
+            height="128"
+            alt=""
+          />
+        </a>
+
+        <div class="nav-links">
+          <a class="nav-link" href="index.html#top" data-section-link="top">Главная</a>
+          <a class="nav-link" href="index.html#team" data-section-link="team">О нас</a>
+          <a class="nav-link" href="index.html#rules" data-section-link="rules">Устав</a>
+          <a class="nav-link" href="index.html#contacts" data-section-link="contacts"
+            >Контакты</a
+          >
+        </div>
+        <a class="nav-link nav-link--developments is-active" href="developments.html" data-party-link aria-label="Наши разработки" aria-current="location">Разработки</a>
+        <div class="nav-actions">
+          <button
+            class="theme-toggle"
+            type="button"
+            data-theme-toggle
+            aria-label="Переключить тему"
+            aria-pressed="false"
+          >
+            <img
+              class="theme-toggle__icon theme-toggle__icon--light"
+              src="assets/icons/light-mode.svg"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="theme-toggle__icon theme-toggle__icon--dark"
+              src="assets/icons/dark-mode.svg"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
+
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Открыть боковое меню"
+            aria-controls="sideMenu"
+            aria-expanded="false"
+          >
+            <img
+              class="menu-toggle__icon"
+              src="assets/icons/hamburger-dark.svg"
+              data-menu-icon-hamburger-light="hamburger-light"
+              data-menu-icon-hamburger-dark="hamburger-dark"
+              data-menu-icon-close-light="close-light"
+              data-menu-icon-close-dark="close-dark"
+              width="512"
+              height="512"
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="menu-overlay" data-menu-overlay></div>
+    <aside
+      class="side-menu"
+      id="sideMenu"
+      aria-hidden="true"
+      aria-label="Боковое меню"
+      tabindex="-1"
+      inert
+    >
+      <nav class="side-menu__nav" aria-label="Навигация бокового меню">
+        <a class="side-menu__link" href="index.html#top">Главная</a>
+        <a class="side-menu__link" href="index.html#team">О нас</a>
+        <a class="side-menu__link" href="index.html#rules">Устав</a>
+        <a class="side-menu__link" href="index.html#contacts">Контакты</a>
+        <a class="side-menu__link" href="disclaimer.html">Отказ от ответственности</a>
+        <a class="side-menu__link" href="news.html">Новости</a>
+        <a class="side-menu__link is-active" href="developments.html" data-party-link aria-current="location"
+          >Наши разработки</a
+        >
+      </nav>
+      <div class="side-menu__footer" aria-label="Информация о клане">
+        <p class="side-menu__footer-line">Клан «Змеиное логово»</p>
+        <p class="side-menu__footer-line">
+          <a
+            class="side-menu__footer-link"
+            href="https://www.mafiaonline.ru/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >mafiaonline.ru</a
+          >
+          — интерактивная онлайн-игра
+        </p>
+      </div>
+    </aside>
+
+    <main class="party-tools party-workspace timeout-tool" id="top">
+      <header class="party-tools__intro">
+        <a class="tools-back" href="developments.html" data-party-link>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          Наши разработки
+        </a>
+        <h1>Тайм-ауты</h1>
+      </header>
+
+      <section id="player-timeouts" class="timeout-content" aria-label="История тайм-аутов">
+        <form class="party-id-form timeout-search" role="search" data-timeout-form>
+          <div class="timeout-search__header">
+            <label for="timeout-nicknames">Поиск по никам и псевдонимам</label>
+            <button class="text-action" type="button" data-timeout-clear hidden>Сбросить</button>
+          </div>
+          <div class="party-id-entry">
+            <input id="timeout-nicknames" name="nickname" autocomplete="off" maxlength="3240" enterkeyhint="search"
+              placeholder="Ник, псевдоним" aria-describedby="timeout-help" />
+            <button class="party-button" type="submit">Найти</button>
+          </div>
+          <p id="timeout-help">Укажите один или несколько ников через запятую. Время московское.</p>
+          <p class="party-status" data-timeout-error role="alert" hidden></p>
+        </form>
+
+        <p class="timeout-streak" data-timeout-streak hidden></p>
+        <ol class="timeout-list" aria-label="Тайм-ауты от новых к старым" data-timeout-list></ol>
+        <p class="party-status" role="status" data-timeout-status>Загрузка тайм-аутов…</p>
+        <div class="timeout-actions">
+          <button class="party-button" type="button" data-timeout-more hidden>Показать ещё</button>
+          <button class="party-button" type="button" data-timeout-retry hidden>Повторить запрос</button>
+          <button class="text-action" type="button" data-timeout-latest hidden>К свежим</button>
+        </div>
+        <p class="timeout-coverage" data-timeout-coverage hidden></p>
+        <noscript>Для загрузки истории включите JavaScript.</noscript>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p class="site-footer__line">Клан «Змеиное логово»</p>
+        <p class="site-footer__line">
+          <a
+            class="site-footer__link"
+            href="https://www.mafiaonline.ru/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >mafiaonline.ru</a
+          >
+          — интерактивная онлайн-игра
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

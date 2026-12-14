@@ -55,11 +55,41 @@ const pages = [
   {
     path: "/party.html",
     canonical: "https://snakepit.ru/party.html",
-    title: "Обработка партии | Змеиное логово",
-    description: "Лог партии «Мафии онлайн» по номеру, калькулятор Сумрака и поиск мороза.",
+    title: "Живой лог | Змеиное логово",
+    description: "Живой и архивный лог партии «Мафии онлайн» по номеру.",
     marker: {
       selector: "main h1",
-      text: "Обработка партии",
+      text: "Живой лог",
+    },
+  },
+  {
+    path: "/calculator.html",
+    canonical: "https://snakepit.ru/calculator.html",
+    title: "Калькулятор Сумрака | Змеиное логово",
+    description: "Репутация и статус игроков в партиях Сумеречного переулка.",
+    marker: {
+      selector: "main h1",
+      text: "Калькулятор Сумрака",
+    },
+  },
+  {
+    path: "/freeze.html",
+    canonical: "https://snakepit.ru/freeze.html",
+    title: "Поиск мороза | Змеиное логово",
+    description: "Возможные и подтверждённые цели мороза по ходам партии «Мафии онлайн».",
+    marker: {
+      selector: "main h1",
+      text: "Поиск мороза",
+    },
+  },
+  {
+    path: "/timeouts.html",
+    canonical: "https://snakepit.ru/timeouts.html",
+    title: "Тайм-ауты | Змеиное логово",
+    description: "Выходы игроков «Мафии онлайн» по тайм-ауту, серии между ними и поиск по никам и псевдонимам.",
+    marker: {
+      selector: "main h1",
+      text: "Тайм-ауты",
     },
   },
   {
@@ -165,6 +195,9 @@ test("production service files and social image are served without HTML fallback
     "https://snakepit.ru/news.html",
     "https://snakepit.ru/developments.html",
     "https://snakepit.ru/party.html",
+    "https://snakepit.ru/calculator.html",
+    "https://snakepit.ru/freeze.html",
+    "https://snakepit.ru/timeouts.html",
     "https://snakepit.ru/disclaimer.html",
   ]);
 

@@ -1,11 +1,11 @@
 import { apiBase } from "./tool-elements.js";
+import { nameKey } from "./nicknames.js";
 
 const waitingStates = new Set(["pending", "not_found", "unavailable"]);
 const snapshotStates = new Set(["ready", "stale"]);
 const departures = {
   death: "dead", jail: "jailed", automatic_jail: "jailed", timeout: "timeout", exit: "left",
 };
-const nameKey = (name) => name.trim().normalize("NFC").toLowerCase();
 
 function rosterFromSnapshot(party) {
   const roster = new Map((party.players || []).map((name) => [nameKey(name), { nickname: name, status: "alive" }]));
@@ -14,15 +14,24 @@ function rosterFromSnapshot(party) {
     const nickname = roster.get(key)?.nickname || name;
     roster.set(key, { nickname, status: status || "alive" });
   }
+  const departed = new Set();
   for (const { kind, target, effective } of party.events) {
     if (effective && target && Object.hasOwn(departures, kind)) {
       const player = roster.get(nameKey(target));
-      if (player) player.status = departures[kind];
+      if (player && !departed.has(player)) {
+        player.status = departures[kind];
+        departed.add(player);
+      }
     }
   }
+  for (const { name, status } of party.calc?.players || []) {
+    const player = roster.get(nameKey(name));
+    if (player && status === "pending_jail" && !departed.has(player)) player.status = status;
+  }
+  const assessment = party.freeze?.assessment ?? party.freeze?.current;
   const frost = new Map();
   for (const certainty of ["possible", "confirmed"]) {
-    for (const { name } of party.freeze?.current?.[certainty] || []) frost.set(nameKey(name), certainty);
+    for (const { name } of assessment?.[certainty] || []) frost.set(nameKey(name), certainty);
   }
   return [...roster].map(([key, player]) => ({
     ...player,

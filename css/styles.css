@@ -208,20 +208,6 @@ button {
   object-fit: contain;
 }
 
-.site-nav {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.nav-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  min-width: 0;
-}
-
 .theme-toggle,
 .menu-toggle,
 .back-to-top {
@@ -290,12 +276,6 @@ button {
   border-color: var(--border);
   color: var(--heading);
   background: var(--surface-soft);
-}
-
-@media (max-width: 700px) {
-  .nav-link--developments {
-    display: none;
-  }
 }
 
 .nav-link.is-active {
@@ -1702,10 +1682,6 @@ html[data-theme="light"] .site-footer__inner {
     padding: 5px;
   }
 
-  .nav-inner {
-    gap: 10px;
-  }
-
   .nav-link {
     min-height: 36px;
     padding: 7px 10px;
@@ -1805,6 +1781,34 @@ html[data-theme="light"] .site-footer__inner {
     display: none;
   }
 
+  .site-header__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "developments actions" "sections sections";
+    gap: 4px 10px;
+  }
+
+  .site-header__inner .nav-link {
+    min-height: 44px;
+    padding-inline: 4px;
+  }
+
+  .nav-link--developments {
+    grid-area: developments;
+    justify-self: start;
+  }
+
+  .nav-actions {
+    grid-area: actions;
+  }
+
+  .nav-links {
+    display: grid;
+    grid-area: sections;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+
   .hero {
     padding: 48px 0 66px;
   }
@@ -1878,19 +1882,6 @@ html[data-theme="light"] .site-footer__inner {
   .nav-actions {
     width: 96px;
     min-width: 96px;
-  }
-
-  .nav-inner {
-    gap: 8px;
-  }
-
-  .nav-links {
-    gap: 5px;
-  }
-
-  .nav-link {
-    min-height: 34px;
-    padding: 7px 9px;
   }
 
   .side-menu {

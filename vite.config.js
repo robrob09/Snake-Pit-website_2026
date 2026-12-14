@@ -1,4 +1,30 @@
-const { resolve } = require("node:path");
+const { readFileSync } = require("node:fs");
+const { basename, resolve } = require("node:path");
+
+const partyTools = {
+  "party.html": ["Живой лог", "Живой и архивный лог партии «Мафии онлайн» по номеру."],
+  "calculator.html": ["Калькулятор Сумрака", "Репутация и статус игроков в партиях Сумеречного переулка."],
+  "freeze.html": ["Поиск мороза", "Возможные и подтверждённые цели мороза по ходам партии «Мафии онлайн»."],
+};
+
+const partyToolLayout = {
+  name: "party-tool-layout",
+  transformIndexHtml: {
+    order: "pre",
+    handler(panel, { filename }) {
+      const page = basename(filename);
+      if (!Object.hasOwn(partyTools, page)) return;
+      const [title, description] = partyTools[page];
+      const links = Object.entries(partyTools).map(([href, [label]]) => {
+        const current = page === href ? ' aria-current="page"' : "";
+        return `          <a href="${href}" data-party-link${current}>${label}</a>`;
+      }).join("\n");
+      const values = { page, title, description, links, panel };
+      const layout = readFileSync(resolve(__dirname, "templates/party-tool.html"), "utf8");
+      return layout.replace(/{{(page|title|description|links|panel)}}/g, (_, key) => values[key]);
+    },
+  },
+};
 
 const inlineIndexStylesheet = () => ({
   name: "inline-index-stylesheet",
@@ -35,7 +61,7 @@ const inlineIndexStylesheet = () => ({
 
 module.exports = {
   appType: "mpa",
-  plugins: [inlineIndexStylesheet()],
+  plugins: [partyToolLayout, inlineIndexStylesheet()],
 
   build: {
     // Keep the small leadership WebP assets as standalone production files.
@@ -48,6 +74,9 @@ module.exports = {
         news: resolve(__dirname, "news.html"),
         developments: resolve(__dirname, "developments.html"),
         party: resolve(__dirname, "party.html"),
+        calculator: resolve(__dirname, "calculator.html"),
+        freeze: resolve(__dirname, "freeze.html"),
+        timeouts: resolve(__dirname, "timeouts.html"),
         disclaimer: resolve(__dirname, "disclaimer.html"),
       },
     },

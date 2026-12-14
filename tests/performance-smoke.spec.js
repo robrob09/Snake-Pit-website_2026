@@ -325,7 +325,7 @@ test("reduced motion disables expensive movement", async ({ page }) => {
 
 test("images keep their proportions across every page and breakpoint", async ({ page }) => {
   const errors = collectPageErrors(page);
-  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/party.html", "/disclaimer.html"];
+  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/party.html", "/calculator.html", "/freeze.html", "/timeouts.html", "/disclaimer.html"];
 
   for (const viewport of [
     { width: 1280, height: 720 },
@@ -564,15 +564,20 @@ test("inner pages expose their current menu item and use native page links", asy
   const currentItems = [
     ["/news.html", "Новости"],
     ["/developments.html", "Наши разработки"],
+    ["/party.html", "Наши разработки", "location"],
+    ["/calculator.html", "Наши разработки", "location"],
+    ["/freeze.html", "Наши разработки", "location"],
+    ["/timeouts.html", "Наши разработки", "location"],
     ["/disclaimer.html", "Отказ от ответственности"],
   ];
 
-  for (const [pagePath, itemText] of currentItems) {
+  for (const [pagePath, itemText, current = "page"] of currentItems) {
     await page.goto(pagePath, { waitUntil: "load" });
     const activeLinks = page.locator(".side-menu__link.is-active");
     await expect(activeLinks).toHaveCount(1);
     await expect(activeLinks).toHaveText(itemText);
-    await expect(activeLinks).toHaveAttribute("aria-current", "page");
+    await expect(activeLinks).toHaveAttribute("aria-current", current);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Наши разработки" })).toBeVisible();
   }
 
   await page.goto("/news.html", { waitUntil: "load" });
@@ -581,7 +586,7 @@ test("inner pages expose their current menu item and use native page links", asy
       sessionStorage.setItem("snake-native-link", String(!event.defaultPrevented));
     }, { once: true });
   });
-  await page.locator('.site-header .nav-link[href="index.html#top"]').click();
+  await page.getByRole("banner").getByRole("link", { name: "Главная", exact: true }).click();
   await expect(page).toHaveURL(/index\.html#top$/);
   expect(await page.evaluate(() => sessionStorage.getItem("snake-native-link"))).toBe(
     "true"
@@ -620,7 +625,7 @@ test("the first homepage load requests only the system theme's hero logo", async
 
 test("opening and closing the menu preserves scroll on every page", async ({ page }) => {
   const errors = collectPageErrors(page);
-  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/party.html", "/disclaimer.html"];
+  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/party.html", "/calculator.html", "/freeze.html", "/timeouts.html", "/disclaimer.html"];
 
   for (const viewport of [
     { width: 1280, height: 720 },

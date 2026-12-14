@@ -40,6 +40,9 @@ test("drawer keeps one stationary toggle and traps focus across the menu on ever
     { path: "/news.html", link: "index.html#team", url: /index\.html#team$/ },
     { path: "/developments.html", link: "index.html#team", url: /index\.html#team$/ },
     { path: "/party.html", link: "index.html#team", url: /index\.html#team$/ },
+    { path: "/calculator.html", link: "index.html#team", url: /index\.html#team$/ },
+    { path: "/freeze.html", link: "index.html#team", url: /index\.html#team$/ },
+    { path: "/timeouts.html", link: "index.html#team", url: /index\.html#team$/ },
     { path: "/disclaimer.html", link: "index.html#team", url: /index\.html#team$/ },
   ];
 
@@ -106,7 +109,8 @@ test("drawer keeps one stationary toggle and traps focus across the menu on ever
     await page.keyboard.press("Shift+Tab");
     await expect(focusableElements.last()).toBeFocused();
 
-    const axeResults = await new AxeBuilder({ page }).analyze();
+    // The drawer makes the document content inert while these controls remain active.
+    const axeResults = await new AxeBuilder({ page }).include(".side-menu").include(".nav-actions").analyze();
     expect(axeResults.violations).toEqual([]);
 
     await close.focus();

@@ -1,5 +1,7 @@
 import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
+import { setupPlayerFilter } from "./player-filter.js";
+import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
 import { apiBase, moscowDate, node, playerStatuses, renderPartyContext, showText } from "./tool-elements.js";
 
 const roles = {
@@ -12,6 +14,7 @@ const freezeStatuses = {
   waiting: "Ход босса ещё не появился в логе",
   no_boss: "В этой партии нет босса",
   idle: "На этом ходе мороза нет",
+  no_freeze_by_votes: "Мороза не было. При морозе ход закрылся бы раньше.",
   boss_turn: "Идёт ход босса",
   acted: "Босс сделал ход",
   failed: "Босс не смог никого заморозить",
@@ -55,7 +58,9 @@ function renderCalc(container, data) {
   const body = table.createTBody();
   for (const player of data.players) {
     const row = body.insertRow();
-    if (player.status !== "alive") row.className = "party-player--departed";
+    row.dataset.playerName = player.name;
+    if (player.status === "pending_jail") row.className = "party-player--pending";
+    else if (player.status !== "alive") row.className = "party-player--departed";
     row.insertCell().textContent = player.name;
     row.insertCell().textContent = roles[player.role] || "—";
     const hp = row.insertCell();
@@ -80,7 +85,9 @@ function freezeGroup(container, title, players, kind) {
     let note = "";
     if (kind === "previous") note = departureReasons[player.reason] || "мороз снят";
     if (kind === "possible" && player.reason === "death") note = "мог погибнуть в морозе";
-    list.append(node("li", note ? `${player.name} (${note})` : player.name));
+    const item = node("li", note ? `${player.name} (${note})` : player.name);
+    item.dataset.playerName = player.name;
+    list.append(item);
   }
   group.append(node("h3", title), list);
   container.append(group);
@@ -97,7 +104,7 @@ function renderFreeze(container, view) {
   freezeGroup(container, "Подтверждённый мороз", view.confirmed, view.unique ? "unique" : "confirmed");
   freezeGroup(container, "Возможный мороз", view.possible, "possible");
   freezeGroup(container, "Предыдущий мороз", view.previous, "previous");
-  if (view.possible.length && view.assessment.absence_possible && !view.departure_snapshot) {
+  if (view.possible.length && view.assessment.absence_possible && !view.departure_snapshot && view.status !== "uncertain") {
     container.append(node("p", "Мороз пока не подтверждён."));
   }
 }
@@ -111,25 +118,29 @@ const catalogueStatus = document.querySelector("[data-catalogue-status]");
 const retryOverview = document.querySelector("[data-retry-overview]");
 const workspace = document.querySelector("[data-party-view]");
 const context = document.querySelector("[data-party-context]");
-const tabList = document.querySelector(".party-modes");
-const tabs = [...tabList.querySelectorAll("[role=tab]")];
-const turnControl = document.querySelector("[data-turn-control]");
-const turnSelect = document.querySelector("[data-turn-select]");
-const updateTurns = enhancePartySelect(turnSelect);
-const panels = Object.fromEntries(tabs.map(({ dataset: { mode } }) => {
-  const element = document.querySelector(`[data-party-tool="${mode}"]`);
-  return [mode, {
-    element,
-    status: element.querySelector("[data-tool-status]"),
-    result: element.querySelector("[data-tool-result]"),
-    renderKey: "",
-  }];
-}));
+const element = document.querySelector("[data-party-tool]");
+const mode = element.dataset.partyTool;
+const turnControl = element.querySelector("[data-turn-control]");
+const turnSelect = element.querySelector("[data-turn-select]");
+const updateTurns = turnSelect && enhancePartySelect(turnSelect);
+const panel = {
+  element,
+  status: element.querySelector("[data-tool-status]"),
+  result: element.querySelector("[data-tool-result]"),
+  renderKey: "",
+};
+panel.filter = setupPlayerFilter(panel);
+
+const selection = readPartyLocation();
+const emptyCatalogue = {
+  log: "Сейчас открытых партий нет. Можно открыть лог по номеру.",
+  calc: "Сейчас нет открытых партий Сумрака. Можно указать номер партии.",
+  freeze: "Сейчас нет открытых партий с боссом. Можно указать номер партии.",
+};
 
 let overview = null;
 let party = null;
-let manualId = "";
-let mode = "log";
+let manualId = selection.id;
 let turn = "";
 let failures = 0;
 let slowInitialResponse = false;
@@ -137,11 +148,11 @@ let suspended = false;
 let timer;
 let request;
 
-const live = createLiveLog(panels.log, (info) => {
+const live = mode === "log" ? createLiveLog(panel, (info) => {
   if (info.id !== party?.id) return;
   updateParty(info);
   renderWorkspace();
-});
+}) : null;
 
 function setHidden(element, value) {
   if (element.hidden !== value) element.hidden = value;
@@ -149,31 +160,48 @@ function setHidden(element, value) {
 
 function updateParty(info) {
   // A late catalogue or log snapshot must never reopen a finished game.
-  if (!info || info.id !== party.id || party.is_over) return;
+  if (!info || info.id !== party.id || (party.is_over && info.is_over !== true)) return;
   party = { ...party, ...info };
 }
 
-function selectParty(id) {
-  if (id === party?.id) return;
-  party = { id };
-  turn = "";
-  mode = "log";
-  for (const panel of Object.values(panels)) {
-    panel.renderKey = "";
-    panel.result?.replaceChildren();
+function selectParty(id, initialTurn = "") {
+  if (id === (party?.id || "")) return;
+  party = id ? { id } : null;
+  turn = initialTurn;
+  panel.renderKey = "";
+  panel.result?.replaceChildren();
+  live?.select(id);
+  panel.filter.setParty(id);
+  if (!id) linkPartyTools("", "");
+}
+
+function catalogueParties() {
+  const parties = overview?.catalogue.parties || [];
+  if (mode === "calc") {
+    return parties.filter(({ street_code, street }) => street_code === "ul3" || (!street_code && street === "Сумеречный переулок"));
   }
-  live.select(id);
+  if (mode === "freeze") return parties.filter(({ can_have_boss }) => can_have_boss !== false);
+  return parties;
+}
+
+function firstParty(parties) {
+  return parties.find(({ id }) => id === overview?.auto?.[mode]) || parties[0];
+}
+
+function toolResponse() {
+  const response = overview?.[mode];
+  return party && response?.party?.id === party.id ? response : null;
 }
 
 function renderCatalogue() {
   const catalogue = overview?.catalogue;
-  const parties = catalogue?.parties || [];
+  const parties = catalogueParties();
   const connection = failures ? "Связь с сервером прервалась." :
     slowInitialResponse ? "Сервер отвечает дольше обычного." : "";
   const message = connection || ({
     stale: "Показываем последний полученный список партий.",
     unavailable: "Список партий временно недоступен.",
-    ready: !parties.length && !party ? "Сейчас открытых партий нет. Можно открыть лог по номеру." : "",
+    ready: !parties.length && !party ? emptyCatalogue[mode] : "",
   }[catalogue?.status] || "");
   showText(catalogueStatus, message);
   setHidden(retryOverview, !connection && catalogue?.status !== "unavailable");
@@ -181,31 +209,34 @@ function renderCatalogue() {
   // Automatic selection follows a single game. A manual selection stays pinned,
   // even when the game disappears from the current catalogue.
   let current = parties.find(({ id }) => id === party?.id);
-  const advance = !current && catalogue?.status === "ready" && live.canAdvance();
+  const toolUnavailable = ["not_found", "unavailable", "stale"].includes(toolResponse()?.status);
+  const advance = !current && catalogue?.status === "ready" && (
+    live ? live.canAdvance() : party?.is_over || toolUnavailable
+  );
   if (!manualId && parties.length && (!party || advance)) {
-    current = parties[0];
+    current = firstParty(parties);
     selectParty(current.id);
   }
-  const automatic = parties.length ? "Автовыбор" :
+  const automatic = parties.length || manualId ? "Автовыбор" :
     catalogue?.status === "ready" ? "Нет текущих партий" : message ? "Список недоступен" : "Загрузка списка…";
   const choices = [["", automatic]];
   for (const item of parties) {
-    const start = item.started_at && moscowDate.format(new Date(item.started_at));
+    const start = Number.isFinite(Date.parse(item.started_at)) && moscowDate.format(new Date(item.started_at));
     choices.push([item.id, `№ ${item.id}`, item.street, start && `${start} МСК`]);
   }
+  // Keep the manual pin selectable even if the party left the catalogue,
+  // or if the catalogue is empty and the user wants to return to auto.
+  if (manualId && !current) choices.push([manualId, `№ ${manualId}`, party?.street]);
   updatePicker(choices, manualId);
 
   if (party) {
     if (current) updateParty({ ...current, is_over: false });
-    updateParty(overview?.calc?.party);
-    updateParty(overview?.freeze?.party);
+    updateParty(toolResponse()?.party);
   }
 }
 
 function renderResult() {
-  const panel = panels[mode];
-  const response = overview?.[mode];
-  const view = response?.party?.id === party.id ? response : null;
+  const view = toolResponse();
   const message = {
     pending: "Загрузка данных партии…",
     stale: "Показываем последние полученные данные партии.",
@@ -216,70 +247,51 @@ function renderResult() {
   }[view?.status] ?? "Загрузка данных партии…";
   showText(panel.status, message);
 
-  const data = view?.data;
+  const data = view?.status === "wrong_street" ? null : view?.data;
+  if (!data && ["unavailable", "stale", "pending"].includes(view?.status) && panel.result.childElementCount) return;
   // Chat-only updates change the snapshot timestamp but not the players' HP.
-  const key = mode === "calc" ? JSON.stringify(data) :
-    JSON.stringify([party.id, view?.party.updated_at, view?.status, turn]);
+  const key = JSON.stringify([data, turn]);
   if (panel.renderKey === key) return;
   panel.renderKey = key;
   panel.result.replaceChildren();
   if (mode === "calc") {
     if (data) renderCalc(panel.result, data);
+    panel.filter.refresh();
     return;
   }
 
   const turns = [...(data?.turns || [])];
   if (data?.upcoming && !turns.some(({ id }) => id === data.upcoming.id)) turns.push(data.upcoming);
-  const options = [["", "Текущий ход"], ...turns.map((item) => [item.id, turnLabel(item, item.id === data.upcoming?.id)])];
-  const selected = turns.find(({ id }) => id === turn);
+  const options = [["", "Текущий ход"], ...turns.map((item) => [item.id, turnLabel(item, item === data.upcoming)])];
+  let selected = turns.find(({ id }) => id === turn);
+  if (!selected && turn.startsWith("day:")) {
+    const number = Number(turn.slice(4));
+    selected = turns.find((item) => item.kind === "day" && item.first <= number && item.last >= number);
+    if (selected) {
+      turn = selected.id;
+      savePartyLocation(manualId, turn);
+    }
+  }
   if (turn && !selected) options.push([turn, `Ход ${turn.split(":").at(-1)}`]);
   updateTurns(options, turn);
   setHidden(turnControl, !turns.length && !turn);
   const freezeView = turn ? selected?.view : data?.current;
+  if (!turn && data?.night_status && data.night_status !== freezeView?.status && freezeStatuses[data.night_status]) {
+    const night = node("p", `Ночь · ${freezeStatuses[data.night_status]}`);
+    night.className = "party-status";
+    panel.result.append(night);
+  }
   if (freezeView) renderFreeze(panel.result, freezeView);
   else if (data && turn) panel.result.append(node("p", "Сводка выбранного хода пока недоступна."));
+  panel.filter.refresh();
 }
 
 function renderWorkspace() {
+  setHidden(workspace, !party);
   if (!party) return;
-  setHidden(workspace, false);
   renderPartyContext(context, party);
-
-  const active = party.is_over === false;
-  const calcAvailable = party.street_code === "ul3" || (!party.street_code && party.street === "Сумеречный переулок");
-  const available = { log: true, calc: active && calcAvailable, freeze: active && party.can_have_boss !== false };
-  const showModes = available.calc || available.freeze;
-  const restoreFocus = tabList.contains(document.activeElement) && !available[mode];
-  if (!available[mode]) mode = "log";
-  // Changing tabindex on a focused tab can flush layout. Reveal its panel
-  // first so the browser never measures a page with every panel hidden.
-  setHidden(panels[mode].element, false);
-  setHidden(tabList, !showModes);
-  for (const tab of tabs) {
-    const name = tab.dataset.mode;
-    const selected = mode === name;
-    setHidden(tab, !available[name]);
-    if (tab.getAttribute("aria-selected") !== String(selected)) {
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-    }
-    if (!selected) setHidden(panels[name].element, true);
-  }
-  const log = panels.log.element;
-  const role = showModes ? "tabpanel" : "region";
-  if (log.getAttribute("role") !== role) {
-    log.setAttribute("role", role);
-    if (showModes) {
-      log.setAttribute("aria-labelledby", "log-tab");
-      log.removeAttribute("aria-label");
-    } else {
-      log.removeAttribute("aria-labelledby");
-      log.setAttribute("aria-label", "Лог партии");
-    }
-  }
-  if (restoreFocus) context.querySelector("a").focus({ preventScroll: true });
-  live.setVisible(mode === "log" && !suspended && !document.hidden);
-  if (mode !== "log") renderResult();
+  if (!live) renderResult();
+  linkPartyTools(party.id, turn);
 }
 
 function render() {
@@ -299,15 +311,16 @@ async function poll() {
   const watchdog = setTimeout(() => active.abort(), 5000);
   try {
     const query = new URLSearchParams();
-    if (party && !party.is_over && (manualId || mode !== "log")) {
-      query.set("calc", party.id);
-      query.set("freeze", party.id);
-    }
+    if (party && !live) query.set(mode, party.id);
     const suffix = query.size ? `?${query}` : "";
     const response = await fetch(`${apiBase}/api/v1/overview${suffix}`, { signal: active.signal, cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (request !== active) return;
+    if (!Array.isArray(data?.catalogue?.parties)) throw new Error("Missing catalogue");
+    const valid = data.catalogue.parties.filter((item) => typeof item?.id === "string" && partyIdPattern.test(item.id));
+    if (data.catalogue.parties.length && !valid.length) throw new Error("Invalid catalogue");
+    data.catalogue.parties = valid;
     overview = data;
     failures = 0;
     slowInitialResponse = false;
@@ -345,8 +358,10 @@ function choose(id) {
   input.value = id;
   input.removeAttribute("aria-invalid");
   showText(inputStatus, "");
-  const next = id || overview?.catalogue.parties[0]?.id;
-  if (next) selectParty(next);
+  const next = id || firstParty(catalogueParties())?.id;
+  if (!id) turn = "";
+  selectParty(next || "");
+  savePartyLocation(manualId, turn);
   render();
   refreshNow();
 }
@@ -358,55 +373,35 @@ input.addEventListener("input", () => {
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  const id = input.value.trim();
-  if (!/^[1-9][0-9]{0,18}$/.test(id)) {
+  const match = input.value.trim().match(/^(?:№\s*|https:\/\/(?:www\.)?mafiaonline\.ru\/log\/)?([1-9][0-9]{0,18})\/?$/i);
+  if (!match) {
     input.setAttribute("aria-invalid", "true");
     showText(inputStatus, "Введите номер партии цифрами.");
     input.focus({ preventScroll: true });
     return;
   }
-  choose(id);
+  choose(match[1]);
 });
 
-turnSelect.addEventListener("change", () => {
+turnSelect?.addEventListener("change", () => {
   turn = turnSelect.value;
-  renderResult();
+  if (turn && !manualId) {
+    manualId = party.id;
+    input.value = manualId;
+  }
+  savePartyLocation(manualId, turn);
+  render();
 });
-
-function switchMode(tab) {
-  if (tab.hidden || tab.dataset.mode === mode) return;
-  mode = tab.dataset.mode;
-  renderWorkspace();
-  if (mode !== "log") refreshNow();
-}
-
-for (const tab of tabs) {
-  tab.addEventListener("click", () => switchMode(tab));
-  tab.addEventListener("keydown", (event) => {
-    const visible = tabs.filter((item) => !item.hidden);
-    const index = visible.indexOf(tab);
-    const next = {
-      ArrowLeft: (index + visible.length - 1) % visible.length,
-      ArrowRight: (index + 1) % visible.length,
-      Home: 0,
-      End: visible.length - 1,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    visible[next].focus({ preventScroll: true });
-    switchMode(visible[next]);
-  });
-}
 
 function syncVisibility() {
-  live.setVisible(mode === "log" && !suspended && !document.hidden);
+  live?.setVisible(!suspended && !document.hidden);
   refreshNow();
 }
 
 retryOverview.addEventListener("click", refreshNow);
 document.addEventListener("visibilitychange", syncVisibility);
 window.addEventListener("online", () => {
-  live.refresh();
+  live?.refresh();
   refreshNow();
 });
 window.addEventListener("pagehide", () => {
@@ -416,7 +411,11 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
     suspended = false;
+    if (party) panel.filter.setParty(party.id);
     syncVisibility();
   }
 });
+selectParty(manualId, selection.turn);
+input.value = manualId;
+render();
 syncVisibility();
