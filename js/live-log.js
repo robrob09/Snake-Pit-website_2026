@@ -1,5 +1,5 @@
 import { createLogSource } from "./live-log-source.js";
-import { node, playerStatuses, renderPartyContext, showText } from "./tool-elements.js";
+import { disclosure, node, playerStatuses, showText } from "./tool-elements.js";
 
 const statuses = {
   pending: "Открываем лог партии…",
@@ -38,13 +38,15 @@ function rosterItem(player) {
   return item;
 }
 
-export function createLiveLog(panel) {
+export function createLiveLog(panel, onParty) {
   const load = createLogSource();
   const find = (selector) => panel.element.querySelector(selector);
   const stream = find("[data-live-scroll]");
   const messages = find("[data-live-messages]");
   const roster = find("[data-live-roster]");
   const players = find("[data-live-players]");
+  const playerCount = find("[data-player-count]");
+  const showRoster = disclosure(roster.querySelector("button"));
   const jump = find("[data-live-jump]");
   let partyId = "";
   let visible = false;
@@ -53,6 +55,7 @@ export function createLiveLog(panel) {
   let advanceAfter = 0;
   let displayed = [];
   let revision = "";
+  let partyKey = "";
   let rosterKey = "";
   let unread = 0;
   let failures = 0;
@@ -64,6 +67,7 @@ export function createLiveLog(panel) {
   }
 
   function syncJump() {
+    if (!unread && jump.hidden) return;
     if (nearEnd()) unread = 0;
     jump.hidden = !unread;
     if (unread) jump.textContent = `К новым сообщениям (${unread})`;
@@ -77,7 +81,10 @@ export function createLiveLog(panel) {
   stream.addEventListener("scroll", syncJump, { passive: true });
   jump.addEventListener("click", () => {
     stream.focus({ preventScroll: true });
-    scrollToEnd();
+    stream.scrollTo({
+      top: stream.scrollHeight,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
   });
 
   function clearRequest() {
@@ -87,17 +94,27 @@ export function createLiveLog(panel) {
   }
 
   function render(data) {
-    renderPartyContext(panel.context, data.party);
-    const key = JSON.stringify(data.players);
+    revision = data.revision;
+    finished = data.party.is_over && data.party.complete && data.status === "ready";
+    if (finished) advanceAfter = Date.now() + 3000;
+    const info = JSON.stringify([data.party.id, data.party.street, data.party.state, data.party.is_over]);
+    if (info !== partyKey) {
+      partyKey = info;
+      onParty(data.party);
+    }
+
+    const key = data.party.is_over ? "" : JSON.stringify(data.players);
     if (rosterKey !== key) {
-      players.replaceChildren(...data.players.map(rosterItem));
-      roster.hidden = !data.players.length;
+      roster.hidden = data.party.is_over || !data.players.length;
+      players.replaceChildren(...(roster.hidden ? [] : data.players.map(rosterItem)));
+      playerCount.textContent = `(${data.players.length})`;
       rosterKey = key;
     }
 
-    const follow = stream.hidden || nearEnd();
-    const previousPosition = stream.scrollTop;
+    if (!data.reset && !data.messages.length) return;
+    const follow = stream.hidden ? !data.party.is_over : nearEnd();
     const previousCount = displayed.length;
+    const previousPosition = previousCount && !follow ? stream.scrollTop : 0;
     if (data.reset) {
       messages.replaceChildren();
       displayed = [];
@@ -111,13 +128,10 @@ export function createLiveLog(panel) {
     stream.hidden = !data.count;
     if (follow) scrollToEnd();
     else {
-      if (data.reset) stream.scrollTop = previousPosition;
-      unread += data.reset ? Math.max(0, data.count - previousCount) : data.messages.length;
+      if (data.reset || !previousCount) stream.scrollTop = previousPosition;
+      if (previousCount) unread += data.reset ? Math.max(0, data.count - previousCount) : data.messages.length;
       syncJump();
     }
-    revision = data.revision;
-    finished = data.party.is_over && data.party.complete && data.status === "ready";
-    if (finished) advanceAfter = Date.now() + 3000;
   }
 
   async function poll() {
@@ -153,25 +167,18 @@ export function createLiveLog(panel) {
     if (!request) void poll();
   }
 
-  function select(id, catalogueStatus, connection) {
-    if (!id) {
-      const message = {
-        ready: "Сейчас открытых партий нет. Можно открыть лог по номеру.",
-        unavailable: "Список партий недоступен. Можно открыть лог по номеру.",
-      }[catalogueStatus] || "Загрузка списка партий…";
-      showText(panel.status, connection || message);
-    }
+  function select(id) {
     if (partyId === id) return;
     clearRequest();
     partyId = id;
     unread = failures = advanceAfter = 0;
     displayed = [];
-    revision = rosterKey = "";
+    revision = rosterKey = partyKey = "";
     missing = finished = false;
     stream.hidden = roster.hidden = jump.hidden = true;
+    showRoster(false);
     messages.replaceChildren();
     players.replaceChildren();
-    renderPartyContext(panel.context, id ? { id } : null);
     if (id) showText(panel.status, statuses.pending);
     refresh();
   }
@@ -179,6 +186,7 @@ export function createLiveLog(panel) {
   return {
     select,
     setVisible(value) {
+      if (value === visible) return;
       visible = value;
       if (!visible || document.hidden) clearRequest();
       else refresh();

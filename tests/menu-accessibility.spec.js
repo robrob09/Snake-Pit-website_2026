@@ -39,6 +39,7 @@ test("drawer keeps one stationary toggle and traps focus across the menu on ever
     { path: "/index.html", link: '#team', url: /index\.html#team$/ },
     { path: "/news.html", link: "index.html#team", url: /index\.html#team$/ },
     { path: "/developments.html", link: "index.html#team", url: /index\.html#team$/ },
+    { path: "/party.html", link: "index.html#team", url: /index\.html#team$/ },
     { path: "/disclaimer.html", link: "index.html#team", url: /index\.html#team$/ },
   ];
 

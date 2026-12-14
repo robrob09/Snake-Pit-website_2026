@@ -41,13 +41,13 @@ export function enhancePartySelect(select) {
     const above = bounds.top - Math.max(viewportTop, header?.getBoundingClientRect().bottom ?? 0);
     const below = viewportBottom - bounds.bottom;
     const desired = Math.min(280, list.scrollHeight + 2);
-    const showAbove = below < desired + 12 && above > below;
-    list.toggleAttribute("data-above", showAbove);
-    const height = Math.min(desired, Math.max(64, (showAbove ? above : below) - 12));
+    const showAbove = below < desired + 6 && above > below;
+    field.toggleAttribute("data-above", showAbove);
+    const height = Math.min(desired, Math.max(48, (showAbove ? above : below) - 6));
     list.style.setProperty("--party-picker-height", `${height}px`);
   }
 
-  function highlight(index) {
+  function highlight(index, scroll = true) {
     const next = Math.max(0, Math.min(index, choices.length - 1));
     choices[activeIndex]?.element.classList.remove("is-active");
     activeIndex = next;
@@ -55,6 +55,7 @@ export function enhancePartySelect(select) {
     element.classList.add("is-active");
     trigger.setAttribute("aria-activedescendant", element.id);
 
+    if (!scroll) return;
     if (element.offsetTop < list.scrollTop) {
       list.scrollTop = element.offsetTop;
     } else if (element.offsetTop + element.offsetHeight > list.scrollTop + list.clientHeight) {
@@ -63,6 +64,7 @@ export function enhancePartySelect(select) {
   }
 
   function open(index = select.selectedIndex) {
+    if (!choices.length) return;
     list.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
     fitList();
@@ -82,7 +84,7 @@ export function enhancePartySelect(select) {
   function commit(index) {
     const { value } = choices[index];
     close();
-    if (select.value !== value) {
+    if (displayedValue !== value) {
       select.value = value;
       select.dispatchEvent(new Event("change", { bubbles: true }));
     }
@@ -131,7 +133,7 @@ export function enhancePartySelect(select) {
   list.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
     const option = event.target.closest("[role='option']");
-    if (option && Number(option.dataset.index) !== activeIndex) highlight(Number(option.dataset.index));
+    if (option && Number(option.dataset.index) !== activeIndex) highlight(Number(option.dataset.index), false);
   });
 
   list.addEventListener("click", (event) => {
@@ -153,7 +155,7 @@ export function enhancePartySelect(select) {
     if (key === optionsKey && value === displayedValue) return;
     const activeValue = choices[activeIndex]?.value;
     if (key !== optionsKey) {
-      choices = options.map(([optionValue, text, detail], index) => {
+      choices = options.map(([optionValue, text, detail, note], index) => {
         const element = document.createElement("div");
         element.id = `${list.id}-${index}`;
         element.dataset.index = index;
@@ -165,8 +167,14 @@ export function enhancePartySelect(select) {
           const description = document.createElement("span");
           description.className = "party-picker__detail";
           description.textContent = detail;
-          element.setAttribute("aria-label", caption);
+          element.setAttribute("aria-label", note ? `${caption} · ${note}` : caption);
           element.append(description);
+        }
+        if (note) {
+          const meta = document.createElement("span");
+          meta.className = "party-picker__time";
+          meta.textContent = note;
+          element.append(meta);
         }
         const terms = [optionValue, text, detail ?? ""].map((term) => term.toLocaleLowerCase("ru"));
         return { value: optionValue, caption, element, terms };
@@ -174,12 +182,13 @@ export function enhancePartySelect(select) {
       list.replaceChildren(...choices.map(({ element }) => element));
       select.replaceChildren(...choices.map(({ caption, value }) => new Option(caption, value)));
       optionsKey = key;
-      if (choices.length === 1) close();
+      trigger.disabled = choices.length <= 1;
+      if (trigger.disabled) close();
     }
 
     select.value = value;
     displayedValue = value;
-    caption.textContent = choices[select.selectedIndex]?.caption ?? "";
+    caption.textContent = choices[select.selectedIndex]?.caption ?? (choices.length > 1 ? "Выберите партию" : choices[0]?.caption);
     for (const choice of choices) {
       choice.element.setAttribute("aria-selected", String(choice.value === value));
     }

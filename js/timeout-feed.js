@@ -71,6 +71,7 @@ export function setupTimeoutFeed(panel) {
     request?.abort();
     request = null;
     more.removeAttribute("aria-disabled");
+    list.removeAttribute("aria-busy");
   }
 
   function schedule() {
@@ -83,7 +84,10 @@ export function setupTimeoutFeed(panel) {
     const active = new AbortController();
     request = active;
     const watchdog = setTimeout(() => active.abort(), 5000);
-    if (!list.children.length) showText(status, "Загрузка тайм-аутов…");
+    if (!renderedKey) {
+      showText(status, "Загрузка тайм-аутов…");
+      list.setAttribute("aria-busy", "true");
+    }
     if (before) more.setAttribute("aria-disabled", "true");
     try {
       const query = new URLSearchParams();
@@ -96,16 +100,26 @@ export function setupTimeoutFeed(panel) {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       if (request !== active) return;
-      const rows = data.items.map((item) => timeoutRow(item, names.length > 0));
-      const focused = document.activeElement?.closest(".timeout-row")?.dataset.event;
+      const makeRow = (item) => timeoutRow(item, names.length > 0);
       if (before) {
+        const rows = data.items.map(makeRow);
+        const previousEnd = list.scrollHeight;
         list.append(...rows);
         viewingArchive = true;
-        if (document.activeElement === more && rows[0]) rows[0].querySelector("a").focus();
+        if (rows.length) {
+          if (document.activeElement === more) rows[0].querySelector("a").focus({ preventScroll: true });
+          list.scrollTo({
+            top: previousEnd,
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+          });
+        }
       } else {
         const key = JSON.stringify(data.items);
         if (key !== renderedKey) {
+          const focused = document.activeElement?.closest(".timeout-row")?.dataset.event;
+          const rows = data.items.map(makeRow);
           list.replaceChildren(...rows);
+          if (!renderedKey) list.scrollTop = 0;
           renderedKey = key;
           if (focused) rows.find((row) => row.dataset.event === focused)?.querySelector("a").focus({ preventScroll: true });
         }
@@ -122,11 +136,15 @@ export function setupTimeoutFeed(panel) {
       more.hidden = !cursor;
       latest.hidden = !viewingArchive;
     } catch {
-      if (request === active) showText(status, "Тайм-ауты временно не загрузились. Попробуйте ещё раз.");
+      if (request === active) {
+        if (!renderedKey) list.replaceChildren();
+        showText(status, "Тайм-ауты временно не загрузились. Попробуйте ещё раз.");
+      }
     } finally {
       clearTimeout(watchdog);
       if (request === active) {
         request = null;
+        list.removeAttribute("aria-busy");
         more.removeAttribute("aria-disabled");
         schedule();
       }
@@ -138,7 +156,6 @@ export function setupTimeoutFeed(panel) {
     cursor = null;
     viewingArchive = false;
     renderedKey = "";
-    list.replaceChildren();
     streak.hidden = more.hidden = latest.hidden = true;
     clear.hidden = !names.length;
     void load();
@@ -151,7 +168,7 @@ export function setupTimeoutFeed(panel) {
     if (submitted.length > 20 || submitted.some((name) => name.length > 160)) {
       input.setAttribute("aria-invalid", "true");
       showText(status, "Укажите до 20 ников длиной до 160 символов каждый.");
-      input.focus();
+      input.focus({ preventScroll: true });
       return;
     }
     names = submitted;
@@ -160,12 +177,12 @@ export function setupTimeoutFeed(panel) {
   clear.addEventListener("click", () => {
     input.value = "";
     input.removeAttribute("aria-invalid");
-    input.focus();
+    input.focus({ preventScroll: true });
     names = [];
     restart();
   });
   latest.addEventListener("click", () => {
-    panel.querySelector("h2").focus();
+    input.focus({ preventScroll: true });
     restart();
   });
   more.addEventListener("click", () => {

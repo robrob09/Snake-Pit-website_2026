@@ -19,7 +19,23 @@ export function node(tag, value) {
 
 export function showText(element, value) {
   if (element.textContent !== value) element.textContent = value;
-  element.hidden = !value;
+  if (element.hidden !== !value) element.hidden = !value;
+}
+
+export function disclosure(button, onChange) {
+  const content = document.getElementById(button.getAttribute("aria-controls"));
+  function setExpanded(expanded) {
+    button.setAttribute("aria-expanded", String(expanded));
+    content.inert = !expanded;
+    onChange?.(expanded);
+  }
+  button.addEventListener("click", () => setExpanded(content.inert));
+  content.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    button.focus({ preventScroll: true });
+    setExpanded(false);
+  });
+  return setExpanded;
 }
 
 export function partyLink(id) {
@@ -29,16 +45,16 @@ export function partyLink(id) {
 }
 
 export function renderPartyContext(element, party) {
-  const label = party ? [party.street, party.is_over && (party.state === "stopped" ? "остановлена" : "завершена")]
-    .filter(Boolean).join(" · ") : "";
-  const key = JSON.stringify([party?.id, label]);
-  if (element.dataset.context !== key) {
-    element.replaceChildren();
-    if (party) {
-      element.append(partyLink(party.id));
-      if (label) element.append(` · ${label}`);
-    }
-    element.hidden = !party;
-    element.dataset.context = key;
-  }
+  const label = party.is_over ? (party.state === "stopped" ? "Остановлена" : "Завершена") :
+    party.is_over === false ? "В игре" : "";
+  const key = JSON.stringify([party.id, party.street, label]);
+  if (element.dataset.context === key) return;
+  element.dataset.context = key;
+  const title = node("span");
+  title.append(partyLink(party.id));
+  if (party.street) title.append(` · ${party.street}`);
+  const state = node("span", label);
+  state.className = "party-state";
+  if (party.is_over === false) state.classList.add("party-state--live");
+  element.replaceChildren(title, state);
 }

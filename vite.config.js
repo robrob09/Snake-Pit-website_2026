@@ -47,6 +47,7 @@ module.exports = {
         index: resolve(__dirname, "index.html"),
         news: resolve(__dirname, "news.html"),
         developments: resolve(__dirname, "developments.html"),
+        party: resolve(__dirname, "party.html"),
         disclaimer: resolve(__dirname, "disclaimer.html"),
       },
     },

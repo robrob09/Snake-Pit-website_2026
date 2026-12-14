@@ -325,7 +325,7 @@ test("reduced motion disables expensive movement", async ({ page }) => {
 
 test("images keep their proportions across every page and breakpoint", async ({ page }) => {
   const errors = collectPageErrors(page);
-  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/disclaimer.html"];
+  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/party.html", "/disclaimer.html"];
 
   for (const viewport of [
     { width: 1280, height: 720 },
@@ -620,7 +620,7 @@ test("the first homepage load requests only the system theme's hero logo", async
 
 test("opening and closing the menu preserves scroll on every page", async ({ page }) => {
   const errors = collectPageErrors(page);
-  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/disclaimer.html"];
+  const pagePaths = ["/index.html", "/news.html", "/developments.html", "/party.html", "/disclaimer.html"];
 
   for (const viewport of [
     { width: 1280, height: 720 },

@@ -53,6 +53,16 @@ const pages = [
     },
   },
   {
+    path: "/party.html",
+    canonical: "https://snakepit.ru/party.html",
+    title: "Обработка партии | Змеиное логово",
+    description: "Лог партии «Мафии онлайн» по номеру, калькулятор Сумрака и поиск мороза.",
+    marker: {
+      selector: "main h1",
+      text: "Обработка партии",
+    },
+  },
+  {
     path: "/disclaimer.html",
     canonical: "https://snakepit.ru/disclaimer.html",
     title: "Отказ от ответственности | Змеиное логово",
@@ -154,6 +164,7 @@ test("production service files and social image are served without HTML fallback
     "https://snakepit.ru/",
     "https://snakepit.ru/news.html",
     "https://snakepit.ru/developments.html",
+    "https://snakepit.ru/party.html",
     "https://snakepit.ru/disclaimer.html",
   ]);
 
