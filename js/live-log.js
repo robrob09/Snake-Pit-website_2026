@@ -1,4 +1,5 @@
-import { apiBase, node, playerStatuses, renderPartyContext, showText } from "./tool-elements.js";
+import { createLogSource } from "./live-log-source.js";
+import { node, playerStatuses, renderPartyContext, showText } from "./tool-elements.js";
 
 const statuses = {
   pending: "Открываем лог партии…",
@@ -38,6 +39,7 @@ function rosterItem(player) {
 }
 
 export function createLiveLog(panel) {
+  const load = createLogSource();
   const find = (selector) => panel.element.querySelector(selector);
   const stream = find("[data-live-scroll]");
   const messages = find("[data-live-messages]");
@@ -47,7 +49,9 @@ export function createLiveLog(panel) {
   let partyId = "";
   let visible = false;
   let finished = false;
-  let count = 0;
+  let missing = false;
+  let advanceAfter = 0;
+  let displayed = [];
   let revision = "";
   let rosterKey = "";
   let unread = 0;
@@ -93,22 +97,27 @@ export function createLiveLog(panel) {
 
     const follow = stream.hidden || nearEnd();
     const previousPosition = stream.scrollTop;
-    if (data.reset) messages.replaceChildren();
+    const previousCount = displayed.length;
+    if (data.reset) {
+      messages.replaceChildren();
+      displayed = [];
+    }
     if (data.messages.length) {
       const batch = document.createDocumentFragment();
       for (const message of data.messages) batch.append(messageRow(message));
       messages.append(batch);
+      displayed = displayed.concat(data.messages);
     }
     stream.hidden = !data.count;
     if (follow) scrollToEnd();
     else {
       if (data.reset) stream.scrollTop = previousPosition;
-      unread += data.reset ? Math.max(0, data.count - count) : data.messages.length;
+      unread += data.reset ? Math.max(0, data.count - previousCount) : data.messages.length;
       syncJump();
     }
-    count = data.count;
     revision = data.revision;
     finished = data.party.is_over && data.party.complete && data.status === "ready";
+    if (finished) advanceAfter = Date.now() + 3000;
   }
 
   async function poll() {
@@ -117,17 +126,13 @@ export function createLiveLog(panel) {
     request = active;
     const watchdog = setTimeout(() => active.abort(), 5000);
     try {
-      const query = revision ? `?after=${count}&revision=${revision}` : "";
-      const response = await fetch(`${apiBase}/api/v1/parties/${partyId}/log${query}`, {
-        signal: active.signal, cache: "no-store",
-      });
-      if (!response.ok && ![404, 503].includes(response.status)) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
+      const data = await load(partyId, displayed, revision, active.signal);
       if (request !== active) return;
       failures = data.status === "unavailable" ? failures + 1 : 0;
-      if (data.party) render(data);
-      showText(panel.status, statuses[data.status] || (count ? "" : "В логе пока нет сообщений."));
-      if (data.status === "not_found") finished = true;
+      missing = data.status === "not_found";
+      if (data.party && !(data.status === "stale" && data.count < displayed.length)) render(data);
+      const status = data.status === "stale" && !displayed.length ? statuses.pending : statuses[data.status];
+      showText(panel.status, status || (displayed.length ? "" : "В логе пока нет сообщений."));
     } catch {
       if (request !== active) return;
       failures += 1;
@@ -136,7 +141,9 @@ export function createLiveLog(panel) {
       clearTimeout(watchdog);
       if (request === active) {
         request = null;
-        if (visible && !finished && !document.hidden) timer = setTimeout(poll, Math.min(12000, 1000 * 2 ** failures));
+        if (visible && !finished && !document.hidden) {
+          timer = setTimeout(poll, missing ? 6000 : Math.min(12000, 1000 * 2 ** failures));
+        }
       }
     }
   }
@@ -148,15 +155,19 @@ export function createLiveLog(panel) {
 
   function select(id, catalogueStatus, connection) {
     if (!id) {
-      const message = catalogueStatus === "ready" ? "Сейчас открытых партий нет." : "Загрузка списка партий…";
+      const message = {
+        ready: "Сейчас открытых партий нет. Можно открыть лог по номеру.",
+        unavailable: "Список партий недоступен. Можно открыть лог по номеру.",
+      }[catalogueStatus] || "Загрузка списка партий…";
       showText(panel.status, connection || message);
     }
     if (partyId === id) return;
     clearRequest();
     partyId = id;
-    count = unread = failures = 0;
+    unread = failures = advanceAfter = 0;
+    displayed = [];
     revision = rosterKey = "";
-    finished = false;
+    missing = finished = false;
     stream.hidden = roster.hidden = jump.hidden = true;
     messages.replaceChildren();
     players.replaceChildren();
@@ -172,9 +183,7 @@ export function createLiveLog(panel) {
       if (!visible || document.hidden) clearRequest();
       else refresh();
     },
-    refresh() {
-      if (finished && !count) finished = false;
-      refresh();
-    },
+    refresh,
+    canAdvance: () => missing || (finished && Date.now() >= advanceAfter),
   };
 }

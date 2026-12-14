@@ -172,8 +172,14 @@ function renderCatalogue(catalogue) {
 }
 
 function renderPanel(mode, panel, catalogue) {
+  const parties = catalogue?.parties || [];
+  if (mode === "log" && !panel.id && parties.length) {
+    const advance = catalogue.status === "ready" && live.canAdvance() &&
+      !parties.some(({ id }) => id === panel.autoId);
+    if (!panel.autoId || advance) panel.autoId = parties[0].id;
+  }
   const choices = [["", "Автовыбор"]];
-  for (const party of catalogue?.parties || []) {
+  for (const party of parties) {
     if (mode === "calc" && party.street_code !== "ul3") continue;
     choices.push([party.id, `№ ${party.id}`, party.street]);
   }
@@ -181,7 +187,6 @@ function renderPanel(mode, panel, catalogue) {
   if (pinned && !choices.some(([id]) => id === pinned)) choices.push([pinned, `№ ${pinned}`]);
   panel.updatePicker(choices, panel.id);
   if (mode === "log") {
-    if (!panel.id && !panel.autoId) panel.autoId = catalogue?.parties[0]?.id;
     const partyId = panel.id || panel.autoId || "";
     live.select(partyId, catalogue?.status, connectionMessage());
     return;

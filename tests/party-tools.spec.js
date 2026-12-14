@@ -218,6 +218,106 @@ test("appends live log messages in place and shows player states", async ({ page
   await expect(live.getByText("Игра началась!")).toBeVisible();
 });
 
+test("uses the public snapshot when the production server lacks the live-log route", async ({ page }) => {
+  const partyId = "4720558";
+  const current = [{ ...parties[0], id: partyId }];
+  const initialRow = { clock: "14:20", kind: "chat", actor: "Анна", text: "Первое сообщение" };
+  const secondRow = { clock: "14:21", kind: "chat", actor: "Борис", text: "Новое сообщение" };
+  let state = "pending";
+  let deltaRequests = 0;
+  await page.route("**/api/v1/overview*", (route) => route.fulfill({
+    headers: cors,
+    json: result(new URL(route.request().url()), { catalogue: current, calcId: null, freezeId: null }),
+  }));
+  await page.route(`**/api/v1/parties/${partyId}/log*`, (route) => {
+    deltaRequests += 1;
+    return route.fulfill({ status: 404, headers: cors, json: { detail: "Not Found" } });
+  });
+  await page.route(`**/api/v1/parties/${partyId}`, (route) => {
+    if (state === "pending") {
+      return route.fulfill({ status: 202, headers: cors, json: { status: "pending", party: null } });
+    }
+    if (state === "unavailable") {
+      return route.fulfill({ status: 503, headers: cors, json: { status: "unavailable", party: null } });
+    }
+    return route.fulfill({
+      headers: cors,
+      json: {
+        status: "ready",
+        party: {
+          ...current[0], is_over: false, complete: true, players: ["Анна", "Борис"],
+          events: state === "updated" ? [initialRow, secondRow] : [initialRow],
+        },
+      },
+    });
+  });
+
+  await page.goto("/developments.html");
+  const live = page.getByRole("region", { name: "Живой лог" });
+  await expect(live.getByRole("link", { name: `№ ${partyId}` })).toBeVisible();
+  await expect(live.getByRole("status").filter({ hasText: "Открываем лог партии…" })).toBeVisible();
+  await expect(live.getByText("В логе пока нет сообщений.")).toHaveCount(0);
+  state = "initial";
+  await expect(live.getByText("Первое сообщение", { exact: false })).toBeVisible();
+  const firstItem = live.locator("[data-live-messages] li").first();
+  await firstItem.evaluate((element) => { element.dataset.original = "yes"; });
+
+  state = "unavailable";
+  await expect(live.getByText("Связь с логом прервалась. Продолжаем попытки.")).toBeVisible();
+  await expect(firstItem).toHaveAttribute("data-original", "yes");
+  state = "updated";
+  await expect(live.getByText("Новое сообщение", { exact: false })).toBeVisible();
+  await expect(firstItem).toHaveAttribute("data-original", "yes");
+  await expect(live.locator("[data-live-messages] li")).toHaveCount(2);
+  expect(deltaRequests).toBe(1);
+});
+
+test("advances automatic selection after the finished log and preserves a manual choice", async ({ page }) => {
+  await page.clock.install();
+  let current = [parties[0]];
+  let finished = false;
+  const next = { ...parties[0], id: "103" };
+  await page.route("**/api/v1/overview*", (route) => route.fulfill({
+    headers: cors,
+    json: result(new URL(route.request().url()), { catalogue: current, calcId: null, freezeId: null }),
+  }));
+  await page.route("**/api/v1/parties/*/log*", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").at(-2);
+    const isOver = id === "102" && finished;
+    const messages = [{ clock: "58:00", kind: "chat", actor: "Анна", text: `Лог ${id}` }];
+    if (isOver) messages.push({ clock: "58:01", kind: "end", actor: "", text: "Игра окончена." });
+    const after = Number(url.searchParams.get("after"));
+    return route.fulfill({
+      headers: cors,
+      json: {
+        status: "ready", party: { id, street: waiting, is_over: isOver, complete: true },
+        messages: messages.slice(after), count: messages.length, revision: "a".repeat(64), reset: false,
+        players: [],
+      },
+    });
+  });
+  await page.goto("/developments.html");
+  const live = page.getByRole("region", { name: "Живой лог" });
+  await expect(live.getByText("Лог 102", { exact: false })).toBeVisible();
+  current = [next, parties[0]];
+  await expect(live.getByRole("combobox", { name: "Партия для просмотра" })).toHaveText("Автовыбор");
+  await page.clock.runFor(1200);
+  await expect(live.getByText("Лог 102", { exact: false })).toBeVisible();
+  finished = true;
+  current = [next];
+  await page.clock.runFor(1200);
+  await expect(live.getByText("Игра окончена.", { exact: true })).toBeVisible();
+  await page.clock.runFor(3800);
+  await expect(live.getByText("Лог 103", { exact: false })).toBeVisible();
+
+  await live.getByLabel("Номер партии").fill("102");
+  await live.getByRole("button", { name: "Открыть" }).click();
+  await expect(live.getByText("Лог 102", { exact: false })).toBeVisible();
+  await page.clock.runFor(4500);
+  await expect(live.getByText("Лог 102", { exact: false })).toBeVisible();
+});
+
 test("opens and hides timeout history, filters aliases and loads older matching events", async ({ page }) => {
   await page.route("**/api/v1/overview*", (route) => route.fulfill({
     headers: cors, json: result(new URL(route.request().url()), { catalogue: [], calcId: null, freezeId: null }),
