@@ -108,6 +108,7 @@
               <a class="nav-link" href="#team" data-section-link="team">О нас</a>
               <a class="nav-link" href="#rules" data-section-link="rules">Устав</a>
               <a class="nav-link" href="#contacts" data-section-link="contacts">Контакты</a>
+              <a class="nav-link nav-link--developments" href="developments.html" aria-label="Наши разработки">Разработки</a>
             </div>
 
             <div class="nav-actions">
@@ -199,26 +200,35 @@
       <section class="hero" id="top" aria-labelledby="hero-title">
         <div class="hero-inner">
           <div class="hero-media">
-            <img
-              class="hero-logo"
-              data-theme-src-light="logo-light"
-              data-theme-src-dark="logo-dark"
-              data-theme-srcset-light="logo-light-srcset"
-              data-theme-srcset-dark="logo-dark-srcset"
-              src="assets/responsive/logo-460/logo-transparent.webp"
-              srcset="
-                assets/responsive/logo-310/logo-transparent.webp 310w,
-                assets/responsive/logo-460/logo-transparent.webp 460w,
-                assets/responsive/logo-620/logo-transparent.webp 620w,
-                assets/responsive/logo-920/logo-transparent.webp 920w
-              "
-              sizes="(max-width: 460px) min(350px, 88vw), (max-width: 680px) min(460px, 88vw), (max-width: 980px) 33vw, 34vw"
-              width="920"
-              height="309"
-              decoding="async"
-              fetchpriority="high"
-              alt="Змеиное логово"
-            />
+            <picture>
+              <source
+                data-dark-hero-logo
+                media="(prefers-color-scheme: dark)"
+                srcset="
+                  assets/responsive/logo-310/logo-transparent-dark.webp 310w,
+                  assets/responsive/logo-460/logo-transparent-dark.webp 460w,
+                  assets/responsive/logo-620/logo-transparent-dark.webp 620w,
+                  assets/responsive/logo-920/logo-transparent-dark.webp 920w
+                "
+                sizes="(max-width: 460px) min(350px, 88vw), (max-width: 680px) min(460px, 88vw), (max-width: 980px) 33vw, 34vw"
+              />
+              <img
+                class="hero-logo"
+                src="assets/responsive/logo-460/logo-transparent.webp"
+                srcset="
+                  assets/responsive/logo-310/logo-transparent.webp 310w,
+                  assets/responsive/logo-460/logo-transparent.webp 460w,
+                  assets/responsive/logo-620/logo-transparent.webp 620w,
+                  assets/responsive/logo-920/logo-transparent.webp 920w
+                "
+                sizes="(max-width: 460px) min(350px, 88vw), (max-width: 680px) min(460px, 88vw), (max-width: 980px) 33vw, 34vw"
+                width="920"
+                height="309"
+                decoding="async"
+                fetchpriority="high"
+                alt="Змеиное логово"
+              />
+            </picture>
             <div class="hero-symbol" aria-hidden="true">
               <img
                 data-theme-src-light="icon-light"

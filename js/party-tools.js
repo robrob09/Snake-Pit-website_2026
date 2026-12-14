@@ -1,20 +1,13 @@
-const apiBase = (import.meta.env.VITE_API_BASE_URL || (
-  import.meta.env.DEV ? "http://127.0.0.1:8000" : "https://api.snakepit.ru"
-)).replace(/\/$/, "");
-
-const moscowDate = new Intl.DateTimeFormat("ru-RU", {
-  timeZone: "Europe/Moscow", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-});
+import { enhancePartySelect } from "./party-picker.js";
+import { createLiveLog } from "./live-log.js";
+import { setupTimeoutFeed } from "./timeout-feed.js";
+import { apiBase, moscowDate, node, partyLink, playerStatuses, renderPartyContext, showText } from "./tool-elements.js";
 
 const roles = {
   citizen: "Честный", child: "Дитя босса", mafia: "Мафия", boss: "Босс",
   commissioner: "Комиссар", sergeant: "Сержант", doctor: "Врач", maniac: "Маньяк",
   hooligan: "Хулиган", lawyer: "Адвокат", sheriff: "Шериф", guard: "Телохранитель",
   ninja: "Ниндзя", samurai: "Самурай", yakuza: "Якудза",
-};
-const playerStatuses = {
-  alive: "В игре", pending_jail: "Ожидает посадки", jailed: "В тюрьме",
-  dead: "Погиб", timeout: "Тайм-аут", left: "Покинул партию",
 };
 const freezeStatuses = {
   waiting: "Ход босса ещё не появился в логе",
@@ -38,32 +31,6 @@ const departureReasons = {
   death: "погиб в морозе", jail: "посажен в морозе", automatic_jail: "посажен в морозе",
   timeout: "выбыл по тайм-ауту в морозе", exit: "покинул партию в морозе",
 };
-
-function node(tag, value) {
-  const element = document.createElement(tag);
-  if (value !== undefined) element.textContent = value;
-  return element;
-}
-
-function showText(element, value) {
-  if (element.textContent !== value) element.textContent = value;
-  element.hidden = !value;
-}
-
-function partyLink(id) {
-  const link = node("a", `№ ${id}`);
-  link.href = `https://www.mafiaonline.ru/log/${encodeURIComponent(id)}`;
-  return link;
-}
-
-function setOptions(select, options, value) {
-  const key = JSON.stringify(options);
-  if (select.dataset.options !== key) {
-    select.replaceChildren(...options.map(([id, label]) => new Option(label, id)));
-    select.dataset.options = key;
-  }
-  if (select.value !== value) select.value = value;
-}
 
 function turnLabel(turn, upcoming) {
   if (upcoming) return `Ход ${turn.first} (предстоящий)`;
@@ -138,37 +105,54 @@ function renderFreeze(container, view) {
 
 const panels = Object.fromEntries([...document.querySelectorAll("[data-party-tool]")].map((element) => {
   const find = (selector) => element.querySelector(selector);
+  const select = find("[data-party-select]");
+  const turnSelect = find("[data-turn-select]");
   return [element.dataset.partyTool, {
-    id: "", turn: "", renderKey: "",
-    select: find("[data-party-select]"), form: find("[data-party-form]"),
+    element, id: "", turn: "", renderKey: "",
+    select, updatePicker: enhancePartySelect(select), form: find("[data-party-form]"),
     input: find("input"), inputStatus: find("[data-id-status]"),
     context: find("[data-party-context]"), status: find("[data-tool-status]"),
-    result: find("[data-tool-result]"), turnSelect: find("[data-turn-select]"),
+    result: find("[data-tool-result]"), turnSelect,
+    updateTurnPicker: turnSelect && enhancePartySelect(turnSelect),
     turnControl: find("[data-turn-control]"),
   }];
 }));
+const processing = document.querySelector("#party-processing");
+const timeoutTool = document.querySelector("#player-timeouts");
+const live = createLiveLog(panels.log);
+const timeoutFeed = setupTimeoutFeed(timeoutTool);
 
 const catalogueStatus = document.querySelector("[data-catalogue-status]");
 const catalogueTable = document.querySelector("[data-catalogue-table]");
 const catalogueBody = document.querySelector("[data-catalogue-body]");
+const retryOverview = document.querySelector("[data-retry-overview]");
 let overview = null;
 let catalogueKey = "";
-let connectionLost = false;
+let failures = 0;
+let slowInitialResponse = false;
 let interval = 500;
 let suspended = false;
 let timer;
 let request;
 
+function connectionMessage() {
+  if (failures) return "Связь с сервером прервалась.";
+  if (slowInitialResponse) return "Сервер отвечает дольше обычного.";
+  return "";
+}
+
 function renderCatalogue(catalogue) {
   const parties = catalogue?.parties || [];
   const status = catalogue?.status;
-  const message = connectionLost ? "Связь с сервером прервалась." : {
+  const connection = connectionMessage();
+  const message = connection || ({
     stale: "Показываем последний полученный список партий.",
     unavailable: "Список партий временно недоступен.",
     pending: "Загрузка списка партий…",
     ready: parties.length ? "" : "Сейчас открытых партий нет.",
-  }[status] ?? "Загрузка списка партий…";
+  }[status] ?? "Загрузка списка партий…");
   showText(catalogueStatus, message);
+  retryOverview.hidden = !connection;
   catalogueTable.hidden = !parties.length;
 
   const key = JSON.stringify(parties.map(({ id, street, started_at }) => [id, street, started_at]));
@@ -187,37 +171,29 @@ function renderCatalogue(catalogue) {
   }
 }
 
-function renderContext(panel, party) {
-  const label = party ? [party.street, party.is_over && (party.state === "stopped" ? "остановлена" : "завершена")]
-    .filter(Boolean).join(" · ") : "";
-  const key = JSON.stringify([party?.id, label]);
-  if (panel.context.dataset.context !== key) {
-    panel.context.replaceChildren();
-    if (party) {
-      panel.context.append(partyLink(party.id));
-      if (label) panel.context.append(` · ${label}`);
-    }
-    panel.context.hidden = !party;
-    panel.context.dataset.context = key;
-  }
-}
-
 function renderPanel(mode, panel, catalogue) {
   const choices = [["", "Автовыбор"]];
   for (const party of catalogue?.parties || []) {
     if (mode === "calc" && party.street_code !== "ul3") continue;
-    choices.push([party.id, `№ ${party.id} · ${party.street}`]);
+    choices.push([party.id, `№ ${party.id}`, party.street]);
   }
-  if (panel.id && !choices.some(([id]) => id === panel.id)) choices.push([panel.id, `№ ${panel.id}`]);
-  setOptions(panel.select, choices, panel.id);
+  const pinned = panel.id || panel.autoId;
+  if (pinned && !choices.some(([id]) => id === pinned)) choices.push([pinned, `№ ${pinned}`]);
+  panel.updatePicker(choices, panel.id);
+  if (mode === "log") {
+    if (!panel.id && !panel.autoId) panel.autoId = catalogue?.parties[0]?.id;
+    const partyId = panel.id || panel.autoId || "";
+    live.select(partyId, catalogue?.status, connectionMessage());
+    return;
+  }
 
   let view = overview?.[mode];
   const expectedId = panel.id || overview?.auto?.[mode];
   if ((view?.party?.id || null) !== (expectedId || null)) {
     view = { party: expectedId ? { id: expectedId } : null, status: "pending" };
   }
-  renderContext(panel, view?.party);
-  const message = connectionLost ? "Связь с сервером прервалась." : {
+  renderPartyContext(panel.context, view?.party);
+  const message = connectionMessage() || ({
     pending: "Загрузка данных партии…",
     stale: "Показываем последние полученные данные партии.",
     not_found: "Публичный лог партии не найден.",
@@ -225,7 +201,7 @@ function renderPanel(mode, panel, catalogue) {
     wrong_street: "Калькулятор доступен для партий на Сумеречном переулке.",
     empty: mode === "calc" ? "Сейчас на Сумраке нет открытых партий." : "Сейчас нет открытых партий, в которых возможен мороз.",
     ready: "",
-  }[view?.status] ?? "Загрузка данных партии…";
+  }[view?.status] ?? "Загрузка данных партии…");
   showText(panel.status, message);
 
   const data = view?.data;
@@ -236,7 +212,7 @@ function renderPanel(mode, panel, catalogue) {
     const options = [["", "Текущий ход"], ...turns.map((turn) => [turn.id, turnLabel(turn, turn.id === data.upcoming?.id)])];
     const selected = turns.find(({ id }) => id === panel.turn);
     if (panel.turn && !selected) options.push([panel.turn, `Ход ${panel.turn.split(":").at(-1)}`]);
-    setOptions(panel.turnSelect, options, panel.turn);
+    panel.updateTurnPicker(options, panel.turn);
     panel.turnControl.hidden = !turns.length && !panel.turn;
     freezeView = panel.turn ? selected?.view : data?.current;
   }
@@ -256,10 +232,14 @@ function render() {
 }
 
 async function poll() {
-  if (suspended || document.hidden) return;
+  if (suspended || processing.hidden || document.hidden) return;
   const active = new AbortController();
   request = active;
   const started = performance.now();
+  const slowNotice = !overview && !failures && setTimeout(() => {
+    slowInitialResponse = true;
+    render();
+  }, 1500);
   let timedOut = false;
   const watchdog = setTimeout(() => {
     timedOut = true;
@@ -268,7 +248,7 @@ async function poll() {
   try {
     const query = new URLSearchParams();
     for (const [mode, panel] of Object.entries(panels)) {
-      if (panel.id) query.set(mode, panel.id);
+      if (mode !== "log" && panel.id) query.set(mode, panel.id);
     }
     const suffix = query.size ? `?${query}` : "";
     const response = await fetch(`${apiBase}/api/v1/overview${suffix}`, { signal: active.signal, cache: "no-store" });
@@ -277,18 +257,23 @@ async function poll() {
     if (active.signal.aborted) return;
     overview = data;
     if (Number.isFinite(data.poll_interval_ms) && data.poll_interval_ms > 0) interval = data.poll_interval_ms;
-    connectionLost = false;
+    failures = 0;
+    slowInitialResponse = false;
     render();
-  } catch (error) {
+  } catch {
     if (!active.signal.aborted || timedOut) {
-      connectionLost = true;
+      failures += 1;
+      slowInitialResponse = false;
       render();
     }
   } finally {
+    clearTimeout(slowNotice);
     clearTimeout(watchdog);
     request = null;
-    if (!suspended && !document.hidden) {
-      const delay = active.signal.aborted && !timedOut ? 0 : Math.max(0, interval - (performance.now() - started));
+    if (!suspended && !processing.hidden && !document.hidden) {
+      let delay = Math.max(0, interval - (performance.now() - started));
+      if (failures) delay = Math.min(15000, 1500 * 2 ** (failures - 1));
+      if (active.signal.aborted && !timedOut) delay = 0;
       timer = setTimeout(poll, delay);
     }
   }
@@ -297,25 +282,32 @@ async function poll() {
 function refreshNow() {
   clearTimeout(timer);
   if (request) request.abort();
-  else if (!suspended && !document.hidden) void poll();
+  else if (!suspended && !processing.hidden && !document.hidden) void poll();
 }
 
-for (const panel of Object.values(panels)) {
+for (const [mode, panel] of Object.entries(panels)) {
   function choose(id) {
     panel.id = id;
+    if (mode === "log") panel.autoId = "";
     panel.turn = "";
     panel.input.value = id;
+    panel.input.removeAttribute("aria-invalid");
     showText(panel.inputStatus, "");
     render();
-    refreshNow();
+    if (mode === "log") live.refresh();
+    else refreshNow();
   }
 
   panel.select.addEventListener("change", () => choose(panel.select.value));
-  panel.input.addEventListener("input", () => showText(panel.inputStatus, ""));
+  panel.input.addEventListener("input", () => {
+    panel.input.removeAttribute("aria-invalid");
+    showText(panel.inputStatus, "");
+  });
   panel.form.addEventListener("submit", (event) => {
     event.preventDefault();
     const id = panel.input.value.trim();
     if (!/^[1-9][0-9]{0,18}$/.test(id)) {
+      panel.input.setAttribute("aria-invalid", "true");
       showText(panel.inputStatus, "Введите номер партии цифрами.");
       panel.input.focus();
       return;
@@ -330,16 +322,62 @@ for (const panel of Object.values(panels)) {
   });
 }
 
-document.addEventListener("visibilitychange", refreshNow);
+retryOverview.addEventListener("click", refreshNow);
+
+function syncTools() {
+  live.setVisible(!processing.hidden && !document.querySelector("#live-body").hidden && !suspended);
+  timeoutFeed.setVisible(!timeoutTool.hidden && !suspended);
+  refreshNow();
+}
+
+for (const open of document.querySelectorAll("[data-tool-open]")) {
+  const section = document.getElementById(open.getAttribute("aria-controls"));
+  function setOpen(expanded) {
+    section.hidden = !expanded;
+    open.setAttribute("aria-expanded", String(expanded));
+    open.querySelector(".tool-choice__action").textContent = expanded ? "Перейти" : "Показать";
+    syncTools();
+  }
+  open.addEventListener("click", () => {
+    if (section.hidden) setOpen(true);
+    section.querySelector("h2").focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  });
+  section.querySelector("[data-tool-hide]").addEventListener("click", () => {
+    setOpen(false);
+    open.focus();
+  });
+}
+
+for (const toggle of document.querySelectorAll("[data-collapse]")) {
+  const content = document.getElementById(toggle.getAttribute("aria-controls"));
+  function syncLabel() {
+    toggle.setAttribute("aria-expanded", String(!content.hidden));
+    toggle.textContent = content.hidden ? "Показать" : "Скрыть";
+    toggle.setAttribute("aria-label", `${toggle.textContent} ${toggle.dataset.collapse}`);
+  }
+  syncLabel();
+  toggle.addEventListener("click", () => {
+    content.hidden = !content.hidden;
+    syncLabel();
+    if (content.id === "live-body") syncTools();
+  });
+}
+
+document.addEventListener("visibilitychange", syncTools);
+window.addEventListener("online", () => {
+  live.refresh();
+  timeoutFeed.refresh();
+  refreshNow();
+});
 window.addEventListener("pagehide", () => {
   suspended = true;
-  clearTimeout(timer);
-  request?.abort();
+  syncTools();
 });
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
     suspended = false;
-    refreshNow();
+    syncTools();
   }
 });
-refreshNow();
+syncTools();

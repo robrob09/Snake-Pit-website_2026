@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Текущие партии «Мафии онлайн», калькулятор жизней на Сумраке и поиск мороза." />
+    <meta name="description" content="Живые логи «Мафии онлайн», калькулятор Сумрака, поиск мороза и история тайм-аутов." />
     <link rel="canonical" href="https://snakepit.ru/developments.html" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Змеиное логово" />
     <meta property="og:title" content="Наши разработки | Змеиное логово" />
-    <meta property="og:description" content="Текущие партии «Мафии онлайн», калькулятор жизней на Сумраке и поиск мороза." />
+    <meta property="og:description" content="Живые логи «Мафии онлайн», калькулятор Сумрака, поиск мороза и история тайм-аутов." />
     <meta property="og:url" content="https://snakepit.ru/developments.html" />
     <meta property="og:image" content="https://snakepit.ru/social-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Наши разработки | Змеиное логово" />
-    <meta name="twitter:description" content="Текущие партии «Мафии онлайн», калькулятор жизней на Сумраке и поиск мороза." />
+    <meta name="twitter:description" content="Живые логи «Мафии онлайн», калькулятор Сумрака, поиск мороза и история тайм-аутов." />
     <meta name="twitter:image" content="https://snakepit.ru/social-image.png" />
     <meta name="theme-color" content="#08131f" />
     <title>Наши разработки | Змеиное логово</title>
@@ -81,7 +81,7 @@
     <script type="module" src="js/main.js"></script>
     <script type="module" src="js/party-tools.js"></script>
   </head>
-  <body class="inner-page">
+  <body class="inner-page developments-page">
     <header class="site-header">
       <div class="site-header__inner">
         <a class="site-logo" href="index.html#top" aria-label="На главную страницу">
@@ -193,64 +193,182 @@
     </aside>
 
     <main class="party-tools" id="top">
-      <h1>Наши разработки</h1>
+      <header class="party-tools__intro">
+        <h1>Наши разработки</h1>
+        <p>Инструменты для партий «Мафии онлайн».</p>
+      </header>
 
-      <section class="party-card" aria-labelledby="current-parties-title">
-        <h2 id="current-parties-title">Текущие партии</h2>
-        <p class="party-status" data-catalogue-status role="status">Загрузка списка партий…</p>
-        <div class="party-table-wrap" data-catalogue-table hidden>
-          <table class="party-table">
-            <thead>
-              <tr><th scope="col">Партия</th><th scope="col">Улица</th><th scope="col">Начало (МСК)</th></tr>
-            </thead>
-            <tbody data-catalogue-body></tbody>
-          </table>
+      <nav class="tool-choices" aria-label="Инструменты">
+        <button class="tool-choice" type="button" aria-controls="party-processing" aria-expanded="true" data-tool-open>
+          <span class="tool-choice__icon" aria-hidden="true">≋</span>
+          <span><strong>Обработка партии</strong><small>Живой лог, жизни и мороз</small></span>
+          <span class="tool-choice__action" aria-hidden="true">Перейти</span>
+        </button>
+        <button class="tool-choice" type="button" aria-controls="player-timeouts" aria-expanded="false" data-tool-open>
+          <span class="tool-choice__icon" aria-hidden="true">◷</span>
+          <span><strong>Тайм-ауты</strong><small>Выходы игроков и серии между ними</small></span>
+          <span class="tool-choice__action" aria-hidden="true">Показать</span>
+        </button>
+      </nav>
+
+      <section id="player-timeouts" class="tool-workspace party-card timeout-tool" aria-labelledby="timeouts-title" hidden>
+        <header class="tool-workspace__header">
+          <h2 id="timeouts-title" tabindex="-1">Тайм-ауты</h2>
+          <button class="party-button" type="button" data-tool-hide aria-label="Скрыть тайм-ауты">Скрыть</button>
+        </header>
+        <form class="party-id-form timeout-search" data-timeout-form>
+          <label for="timeout-nicknames">Поиск по никам и псевдонимам</label>
+          <div class="party-id-entry">
+            <input id="timeout-nicknames" name="nickname" autocomplete="off" maxlength="1600"
+              placeholder="Ники через запятую" aria-describedby="timeout-help" />
+            <button class="party-button" type="submit">Найти</button>
+          </div>
+          <p id="timeout-help">Можно указать несколько ников одного игрока.</p>
+          <button class="party-button timeout-search__clear" type="button" data-timeout-clear hidden>Сбросить поиск</button>
+        </form>
+        <p class="party-status" role="status" data-timeout-status hidden></p>
+        <p class="timeout-streak" data-timeout-streak hidden></p>
+        <ol class="timeout-list" aria-label="Тайм-ауты от новых к старым" data-timeout-list></ol>
+        <div class="timeout-actions">
+          <button class="party-button" type="button" data-timeout-more hidden>Показать более старые</button>
+          <button class="party-button" type="button" data-timeout-latest hidden>К свежим</button>
         </div>
+        <p class="timeout-coverage" data-timeout-coverage hidden></p>
       </section>
 
-      <div class="party-tool-grid">
-        <section class="party-card" data-party-tool="calc" aria-labelledby="calc-title">
-          <h2 id="calc-title">Калькулятор Сумрака</h2>
-          <div class="party-tool-controls">
-            <label for="calc-party">Партия на Сумраке</label>
-            <select id="calc-party" data-party-select><option value="">Автовыбор</option></select>
-            <form class="party-id-form" data-party-form>
-              <label for="calc-id">Номер партии</label>
-              <div class="party-id-entry">
-                <input id="calc-id" name="party" inputmode="numeric" autocomplete="off" maxlength="19" />
-                <button class="button-secondary" type="submit">Открыть</button>
+      <section id="party-processing" class="tool-workspace" aria-labelledby="processing-title">
+        <header class="tool-workspace__header">
+          <h2 id="processing-title" tabindex="-1">Обработка партии</h2>
+          <button class="party-button" type="button" data-tool-hide aria-label="Скрыть обработку партии">Скрыть</button>
+        </header>
+
+        <div class="party-tool-grid">
+          <section class="party-card" data-party-tool="calc" aria-labelledby="calc-title">
+            <header class="party-card__header">
+              <span class="party-card__icon" aria-hidden="true">∑</span>
+              <div>
+                <h2 id="calc-title">Калькулятор Сумрака</h2>
+                <p>Жизни игроков на Сумеречном переулке</p>
               </div>
-              <p class="party-status" role="status" data-id-status hidden></p>
-            </form>
+              <button class="party-button party-card__collapse" type="button" aria-controls="calc-body" aria-expanded="true" data-collapse="калькулятор Сумрака">Скрыть</button>
+            </header>
+            <div id="calc-body">
+              <div class="party-tool-controls">
+                <div class="party-field">
+                  <label for="calc-party">Партия на Сумраке</label>
+                  <div class="party-picker">
+                    <select id="calc-party" data-party-select><option value="">Автовыбор</option></select>
+                  </div>
+                </div>
+                <form class="party-id-form" data-party-form>
+                  <label for="calc-id">Номер партии</label>
+                  <div class="party-id-entry">
+                    <input id="calc-id" name="party" inputmode="numeric" autocomplete="off" maxlength="19" aria-describedby="calc-id-status" />
+                    <button class="party-button" type="submit">Открыть</button>
+                  </div>
+                  <p class="party-field-message" id="calc-id-status" role="status" data-id-status hidden></p>
+                </form>
+              </div>
+              <p class="party-context" data-party-context hidden></p>
+              <p class="party-status" data-tool-status role="status">Загрузка калькулятора…</p>
+              <div class="party-result party-table-wrap" data-tool-result></div>
+            </div>
+          </section>
+
+          <section class="party-card" data-party-tool="freeze" aria-labelledby="freeze-title">
+            <header class="party-card__header">
+              <span class="party-card__icon" aria-hidden="true">❄</span>
+              <div>
+                <h2 id="freeze-title">Поиск мороза</h2>
+                <p>Кого заморозил босс на выбранном ходе</p>
+              </div>
+              <button class="party-button party-card__collapse" type="button" aria-controls="freeze-body" aria-expanded="true" data-collapse="поиск мороза">Скрыть</button>
+            </header>
+            <div id="freeze-body">
+              <div class="party-tool-controls">
+                <div class="party-field">
+                  <label for="freeze-party">Партия для поиска мороза</label>
+                  <div class="party-picker">
+                    <select id="freeze-party" data-party-select><option value="">Автовыбор</option></select>
+                  </div>
+                </div>
+                <form class="party-id-form" data-party-form>
+                  <label for="freeze-id">Номер партии</label>
+                  <div class="party-id-entry">
+                    <input id="freeze-id" name="party" inputmode="numeric" autocomplete="off" maxlength="19" aria-describedby="freeze-id-status" />
+                    <button class="party-button" type="submit">Открыть</button>
+                  </div>
+                  <p class="party-field-message" id="freeze-id-status" role="status" data-id-status hidden></p>
+                </form>
+                <div class="party-field" data-turn-control hidden>
+                  <label for="freeze-turn">Ход</label>
+                  <div class="party-picker">
+                    <select id="freeze-turn" data-turn-select><option value="">Текущий ход</option></select>
+                  </div>
+                </div>
+              </div>
+              <p class="party-context" data-party-context hidden></p>
+              <p class="party-status" data-tool-status role="status">Загрузка детектора…</p>
+              <div class="party-result" data-tool-result></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="party-card party-live" data-party-tool="log" aria-labelledby="live-title">
+          <header class="party-card__header">
+            <span class="party-card__icon" aria-hidden="true">≋</span>
+            <div>
+              <h2 id="live-title">Живой лог</h2>
+              <p>Новые сообщения появляются автоматически.</p>
+            </div>
+            <button class="party-button party-card__collapse" type="button" aria-controls="live-body" aria-expanded="true" data-collapse="живой лог">Скрыть</button>
+          </header>
+          <div id="live-body">
+            <div class="party-tool-controls party-live__controls">
+              <div class="party-field">
+                <label for="live-party">Партия для просмотра</label>
+                <div class="party-picker">
+                  <select id="live-party" data-party-select><option value="">Автовыбор</option></select>
+                </div>
+              </div>
+              <form class="party-id-form" data-party-form>
+                <label for="live-id">Номер партии</label>
+                <div class="party-id-entry">
+                  <input id="live-id" name="party" inputmode="numeric" autocomplete="off" maxlength="19" aria-describedby="live-id-status" />
+                  <button class="party-button" type="submit">Открыть</button>
+                </div>
+                <p class="party-field-message" id="live-id-status" role="status" data-id-status hidden></p>
+              </form>
+            </div>
+            <p class="party-context" data-party-context hidden></p>
+            <p class="party-status" data-tool-status role="status">Загрузка списка партий…</p>
+            <details class="party-roster" data-live-roster hidden>
+              <summary>Игроки</summary>
+              <ul data-live-players></ul>
+            </details>
+            <div class="party-live__stream" role="region" aria-label="Сообщения лога" tabindex="0" data-live-scroll hidden>
+              <ol class="party-live__messages" data-live-messages></ol>
+            </div>
+            <button class="party-button party-live__jump" type="button" data-live-jump hidden>К новым сообщениям</button>
           </div>
-          <p class="party-context" data-party-context hidden></p>
-          <p class="party-status" data-tool-status role="status">Загрузка калькулятора…</p>
-          <div data-tool-result></div>
         </section>
 
-        <section class="party-card" data-party-tool="freeze" aria-labelledby="freeze-title">
-          <h2 id="freeze-title">Поиск мороза</h2>
-          <div class="party-tool-controls">
-            <label for="freeze-party">Партия для поиска мороза</label>
-            <select id="freeze-party" data-party-select><option value="">Автовыбор</option></select>
-            <form class="party-id-form" data-party-form>
-              <label for="freeze-id">Номер партии</label>
-              <div class="party-id-entry">
-                <input id="freeze-id" name="party" inputmode="numeric" autocomplete="off" maxlength="19" />
-                <button class="button-secondary" type="submit">Открыть</button>
-              </div>
-              <p class="party-status" role="status" data-id-status hidden></p>
-            </form>
-            <div class="party-turn-control" data-turn-control hidden>
-              <label for="freeze-turn">Ход</label>
-              <select id="freeze-turn" data-turn-select><option value="">Текущий ход</option></select>
-            </div>
+        <section class="party-card party-catalogue" aria-labelledby="current-parties-title">
+          <header class="party-catalogue__header">
+            <h2 id="current-parties-title">Текущие партии</h2>
+            <button class="party-button" type="button" data-retry-overview hidden>Повторить запрос</button>
+          </header>
+          <p class="party-status" data-catalogue-status role="status">Загрузка списка партий…</p>
+          <div class="party-table-wrap" data-catalogue-table hidden>
+            <table class="party-table">
+              <thead>
+                <tr><th scope="col">Партия</th><th scope="col">Улица</th><th scope="col">Начало (МСК)</th></tr>
+              </thead>
+              <tbody data-catalogue-body></tbody>
+            </table>
           </div>
-          <p class="party-context" data-party-context hidden></p>
-          <p class="party-status" data-tool-status role="status">Загрузка детектора…</p>
-          <div data-tool-result></div>
         </section>
-      </div>
+      </section>
     </main>
 
     <footer class="site-footer">

@@ -557,7 +557,7 @@ test("menu state and navigation timing match the visible section", async ({ page
   expect(errors).toEqual([]);
 });
 
-test("inner pages expose their current menu item and transitions stay smooth", async ({
+test("inner pages expose their current menu item and use native page links", async ({
   page,
 }) => {
   const errors = collectPageErrors(page);
@@ -577,18 +577,13 @@ test("inner pages expose their current menu item and transitions stay smooth", a
 
   await page.goto("/news.html", { waitUntil: "load" });
   await page.evaluate(() => {
-    sessionStorage.removeItem("snake-page-transition-seen");
-    const observer = new MutationObserver(() => {
-      if (document.body.classList.contains("page-is-leaving")) {
-        sessionStorage.setItem("snake-page-transition-seen", "true");
-        observer.disconnect();
-      }
-    });
-    observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("click", (event) => {
+      sessionStorage.setItem("snake-native-link", String(!event.defaultPrevented));
+    }, { once: true });
   });
   await page.locator('.site-header .nav-link[href="index.html#top"]').click();
   await expect(page).toHaveURL(/index\.html#top$/);
-  expect(await page.evaluate(() => sessionStorage.getItem("snake-page-transition-seen"))).toBe(
+  expect(await page.evaluate(() => sessionStorage.getItem("snake-native-link"))).toBe(
     "true"
   );
 
@@ -605,6 +600,22 @@ test("inner pages expose their current menu item and transitions stay smooth", a
     .toBe(false);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(themeBefore);
   expect(errors).toEqual([]);
+});
+
+test("the first homepage load requests only the system theme's hero logo", async ({ page }) => {
+  const logos = [];
+  page.on("request", (request) => {
+    if (/\/logo-transparent[^/]*\.webp$/.test(request.url())) logos.push(request.url());
+  });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/index.html", { waitUntil: "load" });
+  expect(logos).toHaveLength(1);
+  expect(logos[0]).toContain("logo-transparent-dark");
+
+  await page.locator("[data-theme-toggle]").click();
+  await expect.poll(() => page.locator(".hero-logo").evaluate((image) => image.currentSrc))
+    .toMatch(/\/logo-transparent(?!-dark)[^/]*\.webp$/);
+  expect(logos).toHaveLength(2);
 });
 
 test("opening and closing the menu preserves scroll on every page", async ({ page }) => {

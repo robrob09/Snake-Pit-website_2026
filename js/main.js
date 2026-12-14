@@ -9,6 +9,7 @@ import { resolveThemeAsset } from "./theme-assets.js";
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   const menuToggle = document.querySelector(".menu-toggle");
   const menuToggleIcon = menuToggle?.querySelector(".menu-toggle__icon");
+  const darkHeroLogo = document.querySelector("[data-dark-hero-logo]");
   const heroSymbol = document.querySelector(".hero-symbol");
   const sideMenu = document.querySelector(".side-menu");
   const overlay = document.querySelector("[data-menu-overlay]");
@@ -27,7 +28,6 @@ import { resolveThemeAsset } from "./theme-assets.js";
   const THEME_KEY = "theme";
   const HASH_SCROLL_GAP = 0;
   const NAVIGATION_SCROLL_DURATION = 480;
-  const PAGE_EXIT_DURATION = 180;
   const THEME_TRANSITION_DURATION = 320;
   const THEME_COLORS = {
     dark: "#08131f",
@@ -47,7 +47,6 @@ import { resolveThemeAsset } from "./theme-assets.js";
   let heroSymbolFallbackFrame = 0;
   let pendingNavigationFrame = 0;
   let navigationScrollFrame = 0;
-  let pageNavigationTimer = 0;
   let themeTransitionTimer = 0;
 
   const storage = {
@@ -454,8 +453,8 @@ import { resolveThemeAsset } from "./theme-assets.js";
   const getThemeSourceKey = (theme) => (theme === "light" ? "themeSrcLight" : "themeSrcDark");
 
   const syncThemeAwareSources = (theme) => {
-    if (themeAwareSources.length === 0) {
-      return;
+    if (darkHeroLogo) {
+      darkHeroLogo.media = theme === "dark" ? "all" : "not all";
     }
 
     const nextTheme = theme === "light" ? "light" : "dark";
@@ -970,67 +969,6 @@ import { resolveThemeAsset } from "./theme-assets.js";
     });
   };
 
-  const initPageTransitions = () => {
-    window.addEventListener("pageshow", () => {
-      window.clearTimeout(pageNavigationTimer);
-      pageNavigationTimer = 0;
-      body.classList.remove("page-is-leaving");
-    });
-
-    document.addEventListener("click", (event) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey ||
-        !(event.target instanceof Element)
-      ) {
-        return;
-      }
-
-      const link = event.target.closest("a[href]");
-      if (
-        !link ||
-        link.hasAttribute("download") ||
-        (link.target && link.target.toLowerCase() !== "_self")
-      ) {
-        return;
-      }
-
-      const url = new URL(link.href, window.location.href);
-      const isSameDocument =
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname &&
-        url.search === window.location.search;
-
-      if (url.origin !== window.location.origin || isSameDocument) {
-        return;
-      }
-
-      event.preventDefault();
-      cancelProgrammaticNavigation();
-
-      if (menuIsOpen) {
-        closeMenu();
-      }
-
-      const navigate = () => {
-        pageNavigationTimer = 0;
-        window.location.assign(url.href);
-      };
-
-      if (shouldReduceMotion()) {
-        navigate();
-        return;
-      }
-
-      body.classList.add("page-is-leaving");
-      pageNavigationTimer = window.setTimeout(navigate, PAGE_EXIT_DURATION);
-    });
-  };
-
   const initScrollRestoration = () => {
     window.addEventListener("pageshow", (event) => {
       if (!event.persisted) {
@@ -1113,7 +1051,6 @@ import { resolveThemeAsset } from "./theme-assets.js";
     initHeroSymbolAnimation();
     initNewsCards();
     initMenu();
-    initPageTransitions();
     initHashScrolling();
     initScrollRestoration();
     initBackToTop();

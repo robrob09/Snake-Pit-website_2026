@@ -7,14 +7,6 @@ import hamburgerDark from "../assets/icons/hamburger-dark.svg";
 import lightMode from "../assets/icons/light-mode.svg";
 import iconLight from "../assets/icon.svg";
 import iconDark from "../assets/icon-dark.svg";
-import logoLight310 from "../assets/responsive/logo-310/logo-transparent.webp";
-import logoLight460 from "../assets/responsive/logo-460/logo-transparent.webp";
-import logoLight620 from "../assets/responsive/logo-620/logo-transparent.webp";
-import logoLight920 from "../assets/responsive/logo-920/logo-transparent.webp";
-import logoDark310 from "../assets/responsive/logo-310/logo-transparent-dark.webp";
-import logoDark460 from "../assets/responsive/logo-460/logo-transparent-dark.webp";
-import logoDark620 from "../assets/responsive/logo-620/logo-transparent-dark.webp";
-import logoDark920 from "../assets/responsive/logo-920/logo-transparent-dark.webp";
 import newsAvatar0Light160 from "../assets/responsive/news-160/news-avatar-0.webp";
 import newsAvatar0Light224 from "../assets/responsive/news-224/news-avatar-0.webp";
 import newsAvatar0Light320 from "../assets/responsive/news-320/news-avatar-0.webp";
@@ -66,10 +58,6 @@ export const THEME_ASSETS = Object.freeze({
   "light-mode": lightMode,
   "icon-light": iconLight,
   "icon-dark": iconDark,
-  "logo-light": logoLight920,
-  "logo-dark": logoDark920,
-  "logo-light-srcset": `${logoLight310} 310w, ${logoLight460} 460w, ${logoLight620} 620w, ${logoLight920} 920w`,
-  "logo-dark-srcset": `${logoDark310} 310w, ${logoDark460} 460w, ${logoDark620} 620w, ${logoDark920} 920w`,
   "news-avatar-0-light": newsAvatar0Light320,
   "news-avatar-0-dark": newsAvatar0Dark320,
   "news-avatar-0-light-srcset": `${newsAvatar0Light160} 160w, ${newsAvatar0Light224} 224w, ${newsAvatar0Light320} 320w`,

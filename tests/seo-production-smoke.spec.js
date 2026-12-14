@@ -46,7 +46,7 @@ const pages = [
     path: "/developments.html",
     canonical: "https://snakepit.ru/developments.html",
     title: "Наши разработки | Змеиное логово",
-    description: "Текущие партии «Мафии онлайн», калькулятор жизней на Сумраке и поиск мороза.",
+    description: "Живые логи «Мафии онлайн», калькулятор Сумрака, поиск мороза и история тайм-аутов.",
     marker: {
       selector: "main h1",
       text: "Наши разработки",

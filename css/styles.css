@@ -1,14 +1,6 @@
 /* Fonts */
 
 @font-face {
-  font-family: "Inter";
-  src: url("fonts/inter-regular-cyrillic-latin.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: optional;
-}
-
-@font-face {
   font-family: "Rubik";
   src: url("fonts/rubik-regular-cyrillic-latin.woff2") format("woff2");
   font-weight: 300 900;
@@ -46,7 +38,7 @@
   --nav-height: 72px;
   --container: 1180px;
   --theme-color: #08131f;
-  --font-body: "Inter", Arial, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-display: "Rubik", Arial, sans-serif;
   --icon-scroll-up: url("../assets/icons/scroll-up-dark.svg");
   --icon-chevron-down: url("../assets/icons/chevron-down-dark.svg");
@@ -112,12 +104,6 @@ body {
   font-family: var(--font-body);
   line-height: 1.6;
   background: linear-gradient(135deg, var(--bg-strong) 0%, var(--bg) 45%, var(--bg-strong) 100%);
-  animation: pageEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-body.page-is-leaving {
-  opacity: 0;
-  transition: opacity 180ms ease;
 }
 
 html.theme-transition-fallback body,
@@ -306,6 +292,12 @@ button {
   background: var(--surface-soft);
 }
 
+@media (max-width: 700px) {
+  .nav-link--developments {
+    display: none;
+  }
+}
+
 .nav-link.is-active {
   border-color: color-mix(in srgb, var(--accent) 36%, transparent);
   color: var(--heading);
@@ -386,8 +378,11 @@ html[data-theme="light"] .theme-toggle__icon--light {
   border-left: 1px solid var(--border);
   background: var(--menu-bg);
   box-shadow: -28px 0 70px rgba(0, 0, 0, 0.34);
+  visibility: hidden;
   transform: translateX(105%);
-  transition: transform 460ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform 460ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 460ms;
 }
 
 body.menu-open .menu-overlay {
@@ -397,7 +392,9 @@ body.menu-open .menu-overlay {
 }
 
 body.menu-open .side-menu {
+  visibility: visible;
   transform: translateX(0);
+  transition-delay: 0s;
   will-change: transform;
 }
 
@@ -520,6 +517,11 @@ body.menu-open .side-menu {
   justify-self: center;
   justify-items: center;
   gap: 22px;
+}
+
+.hero-media picture {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .hero-logo {
@@ -1670,9 +1672,7 @@ html[data-theme="light"] .site-footer__inner {
   }
 
   body.home-page {
-    --font-body: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-    --font-display: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-    animation: none;
+    --font-display: var(--font-body);
   }
 
   body.home-page .member-card,
@@ -2086,19 +2086,13 @@ html[data-theme="light"] .site-footer__inner {
     -webkit-backdrop-filter: none;
   }
 
+  .side-menu {
+    transition-delay: 0s;
+  }
+
   .hero-symbol img,
   .news-card__media img {
     filter: none;
-  }
-}
-
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
   }
 }
 
