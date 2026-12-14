@@ -1,4 +1,4 @@
-const { expect, test } = require("@playwright/test");
+const { expect, test } = require("./fixtures/party-api");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -46,7 +46,7 @@ const pages = [
     path: "/developments.html",
     canonical: "https://snakepit.ru/developments.html",
     title: "Наши разработки | Змеиное логово",
-    description: "Раздел будущих разработок клана «Змеиное логово».",
+    description: "Текущие партии «Мафии онлайн», калькулятор жизней на Сумраке и поиск мороза.",
     marker: {
       selector: "main h1",
       text: "Наши разработки",

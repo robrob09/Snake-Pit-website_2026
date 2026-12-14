@@ -1,4 +1,4 @@
-const { expect, test } = require("@playwright/test");
+const { expect, test } = require("./fixtures/party-api");
 const { AxeBuilder } = require("@axe-core/playwright");
 
 const openMenu = async (page) => {
