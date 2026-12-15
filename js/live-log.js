@@ -1,5 +1,7 @@
 import { createLogSource } from "./live-log-source.js";
 import { disclosure, isTwilight, node, playerRoles, playerStatuses, showText } from "./tool-elements.js";
+import { nameKey } from "./nicknames.js";
+import { changeMark, createMarkControl, marks, markStorageKey, readMarks, reconcileChildren } from "./player-marks.js";
 
 const statuses = {
   pending: "Открываем лог партии…",
@@ -68,42 +70,59 @@ function messageRow(message) {
   return row;
 }
 
-function rosterItem(player, twilight, finished) {
+const rosterUpdates = new WeakMap();
+
+function rosterItem(player, setMark) {
   const item = node("li");
-  item.dataset.playerName = player.nickname;
-  item.dataset.status = player.status;
-  item.dataset.freeze = player.freeze;
-  const avatar = node("span", [...player.nickname.trim()][0]?.toLocaleUpperCase("ru") || "·");
-  avatar.className = "party-roster__avatar";
-  avatar.setAttribute("aria-hidden", "true");
+  let currentPlayer = player;
   const label = node("div");
   label.className = "party-roster__details";
-  label.append(node("strong", player.nickname));
-  const active = ["alive", "pending_jail"].includes(player.status);
-  if (twilight && active) {
-    const lives = node("div");
-    lives.className = "party-roster__lives";
-    lives.append(node("b", player.hp ?? "—"), node("span", "Дневные жизни"));
-    label.append(lives);
-  }
-  const state = node("small", playerStatuses[player.status] || "Статус уточняется");
+  const name = node("strong");
+  label.append(name);
+  const meta = node("div");
+  meta.className = "party-roster__meta";
+  const lives = node("div");
+  lives.className = "party-roster__lives";
+  lives.title = "Жизни";
+  const hp = node("b");
+  lives.append(node("span", "♥"), hp);
+  const state = node("small");
   state.className = "party-roster__status";
-  label.append(state);
-  if (playerRoles[player.role]) {
-    const role = node("span", playerRoles[player.role]);
-    role.className = "party-roster__role";
-    label.append(role);
-  }
-  const frost = {
-    confirmed: active && !finished ? "В морозе" : "Был в морозе",
-    possible: active ? "Возможен мороз" : "Мог быть в морозе",
-  }[player.freeze];
-  if (frost) {
-    const badge = node("span", frost);
-    badge.className = "party-roster__freeze";
-    label.append(badge);
-  }
-  item.append(avatar, label);
+  meta.append(lives, state);
+  label.append(meta);
+  const revealed = node("span");
+  revealed.className = "party-roster__role";
+  const markLabel = node("span");
+  markLabel.className = "party-roster__personal-mark";
+  const badge = node("span");
+  badge.className = "party-roster__freeze";
+  label.append(revealed, markLabel, badge);
+  const role = createMarkControl(player.nickname, player.role, "",
+    (value) => setMark(currentPlayer.nickname, value), (value) => {
+    markLabel.textContent = value ? `Метка: ${marks[value][0]}` : "";
+    markLabel.hidden = !value;
+  });
+  item.append(role.element, label);
+  rosterUpdates.set(item, (next, twilight, finished, mark) => {
+    currentPlayer = next;
+    item.dataset.playerName = next.nickname;
+    item.dataset.status = next.status;
+    item.dataset.freeze = next.freeze;
+    const active = ["alive", "pending_jail"].includes(next.status);
+    item.toggleAttribute("data-unique-freeze", next.unique_freeze === true && next.freeze === "confirmed" && !finished && active);
+    name.textContent = next.nickname;
+    name.title = next.nickname;
+    lives.hidden = !twilight || !active;
+    lives.setAttribute("aria-label", `Жизни: ${next.hp ?? "неизвестно"}`);
+    hp.textContent = next.hp ?? "—";
+    state.textContent = playerStatuses[next.status] || "Статус уточняется";
+    showText(revealed, playerRoles[next.role] || "");
+    showText(badge, {
+      confirmed: active && !finished ? "В морозе" : "Был в морозе",
+      possible: active ? "Возможен мороз" : "Мог быть в морозе",
+    }[next.freeze] || "");
+    role.update(next.nickname, next.role, mark);
+  });
   return item;
 }
 
@@ -136,6 +155,25 @@ export function createLiveLog(panel, onParty) {
   let timer;
   let request;
   let unmatchedDamage = false;
+  let lastRoster = null;
+  let playerMarks = Object.create(null);
+  const markCache = new Map();
+
+  function setMark(nickname, value) {
+    playerMarks = changeMark(partyId, nameKey(nickname), value, playerMarks);
+    markCache.set(partyId, playerMarks);
+  }
+
+  window.addEventListener("storage", (event) => {
+    for (const id of markCache.keys()) {
+      if (event.key === markStorageKey(id)) markCache.delete(id);
+    }
+    if (!partyId || event.key !== markStorageKey(partyId)) return;
+    playerMarks = readMarks(partyId);
+    markCache.set(partyId, playerMarks);
+    rosterKey = "";
+    if (lastRoster) renderRoster(lastRoster);
+  });
 
   function applyRosterOptions() {
     const livesVisible = !livesOption.hidden && showLives.checked;
@@ -178,6 +216,30 @@ export function createLiveLog(panel, onParty) {
     request = null;
   }
 
+  function renderRoster(data) {
+    lastRoster = data;
+    const twilight = isTwilight(data.party);
+    const hasBoss = data.party.can_have_boss ?? data.players.some(({ freeze }) => ["confirmed", "possible"].includes(freeze));
+    const key = JSON.stringify([twilight, hasBoss, data.party.is_over, data.unmatched_damage, data.players]);
+    if (rosterKey !== key) {
+      roster.hidden = !data.players.length;
+      livesOption.hidden = !twilight;
+      freezeOption.hidden = !hasBoss;
+      unmatchedDamage = data.unmatched_damage;
+      const current = new Map([...players.children].map((item) => [nameKey(item.dataset.playerName), item]));
+      const next = data.players.map((player) => {
+        const item = current.get(nameKey(player.nickname)) || rosterItem(player, setMark);
+        rosterUpdates.get(item)(player, twilight, data.party.is_over, playerMarks[nameKey(player.nickname)]);
+        return item;
+      });
+      reconcileChildren(players, next);
+      panel.filter.refresh();
+      playerCount.textContent = `(${data.players.length})`;
+      applyRosterOptions();
+      rosterKey = key;
+    }
+  }
+
   function render(data) {
     revision = data.revision;
     finished = data.party.is_over && data.party.complete && data.status === "ready";
@@ -187,21 +249,7 @@ export function createLiveLog(panel, onParty) {
       partyKey = info;
       onParty(data.party);
     }
-
-    const twilight = isTwilight(data.party);
-    const hasBoss = data.party.can_have_boss ?? data.players.some(({ freeze }) => ["confirmed", "possible"].includes(freeze));
-    const key = JSON.stringify([twilight, hasBoss, data.party.is_over, data.unmatched_damage, data.players]);
-    if (rosterKey !== key) {
-      roster.hidden = !data.players.length;
-      livesOption.hidden = !twilight;
-      freezeOption.hidden = !hasBoss;
-      unmatchedDamage = data.unmatched_damage;
-      players.replaceChildren(...data.players.map((player) => rosterItem(player, twilight, data.party.is_over)));
-      panel.filter.refresh();
-      playerCount.textContent = `(${data.players.length})`;
-      applyRosterOptions();
-      rosterKey = key;
-    }
+    renderRoster(data);
 
     if (!data.reset && !data.messages.length) return;
     const follow = stream.hidden ? !data.party.is_over : nearEnd();
@@ -265,6 +313,9 @@ export function createLiveLog(panel, onParty) {
     if (partyId === id) return;
     clearRequest();
     partyId = id;
+    lastRoster = null;
+    if (id && !markCache.has(id)) markCache.set(id, readMarks(id));
+    playerMarks = id ? markCache.get(id) : Object.create(null);
     unread = failures = advanceAfter = 0;
     displayed = [];
     revision = rosterKey = partyKey = "";

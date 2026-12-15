@@ -1,6 +1,8 @@
 import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
 import { setupPlayerFilter } from "./player-filter.js";
+import { nameKey } from "./nicknames.js";
+import { changeMark, createMarkControl, marks, markStorageKey, readMarks, reconcileChildren } from "./player-marks.js";
 import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
 import {
   apiBase, isTwilight, moscowDate, node, playerRoles, playerStatuses, renderPartyContext, showText,
@@ -36,39 +38,82 @@ function turnLabel(turn, upcoming) {
   return turn.first === turn.last ? `Ход ${turn.first}` : `Ходы ${turn.first}–${turn.last}`;
 }
 
-function renderCalc(container, data) {
+const calcMarkCache = new Map();
+const calcRowUpdates = new WeakMap();
+
+function calcMarks(partyId) {
+  if (!calcMarkCache.has(partyId)) calcMarkCache.set(partyId, readMarks(partyId));
+  return calcMarkCache.get(partyId);
+}
+
+function calcRow(player, partyId) {
+  const row = node("tr");
+  let currentPlayer = player;
+  const name = row.insertCell();
+  const roleCell = row.insertCell();
+  const roleInfo = node("span");
+  roleInfo.className = "party-calc-role__info";
+  const control = createMarkControl(player.name, player.role, "", (value) => {
+    const updated = changeMark(partyId, nameKey(currentPlayer.name), value, calcMarks(partyId));
+    calcMarkCache.set(partyId, updated);
+  }, (value) => {
+    roleInfo.textContent = [playerRoles[currentPlayer.role], value ? `Метка: ${marks[value][0]}` : ""].filter(Boolean).join(" · ");
+  });
+  const roleBox = node("div");
+  roleBox.className = "party-calc-role";
+  roleBox.append(control.element, roleInfo);
+  roleCell.append(roleBox);
+  const hp = row.insertCell();
+  hp.className = "party-hp";
+  const status = row.insertCell();
+  calcRowUpdates.set(row, (next, mark) => {
+    currentPlayer = next;
+    row.dataset.playerName = next.name;
+    row.className = next.status === "pending_jail" ? "party-player--pending" :
+      next.status !== "alive" ? "party-player--departed" : "";
+    name.textContent = next.name;
+    hp.textContent = next.hp ?? "—";
+    status.textContent = playerStatuses[next.status] || "—";
+    control.update(next.name, next.role, mark);
+  });
+  return row;
+}
+
+function renderCalc(container, data, partyId) {
   if (!data.players.length) {
-    container.append(node("p", "В логе ещё нет состава партии."));
+    container.replaceChildren(node("p", "В логе ещё нет состава партии."));
     return;
   }
-  const table = node("table");
-  table.className = "party-table";
-  table.createCaption().textContent = "Дневные жизни";
-  const heading = table.createTHead().insertRow();
-  for (const label of ["Игрок", "Роль", "Жизни", "Статус"]) {
-    const header = node("th", label);
-    header.scope = "col";
-    heading.append(header);
+  let table = container.querySelector("table.party-table");
+  if (!table) {
+    table = node("table");
+    table.className = "party-table";
+    table.createCaption().textContent = "Жизни игроков";
+    const heading = table.createTHead().insertRow();
+    for (const label of ["Игрок", "Роль", "Жизни", "Статус"]) {
+      const header = node("th", label);
+      header.scope = "col";
+      heading.append(header);
+    }
+    table.createTBody();
+    container.replaceChildren(table);
   }
-  const body = table.createTBody();
-  for (const player of data.players) {
-    const row = body.insertRow();
-    row.dataset.playerName = player.name;
-    if (player.status === "pending_jail") row.className = "party-player--pending";
-    else if (player.status !== "alive") row.className = "party-player--departed";
-    row.insertCell().textContent = player.name;
-    row.insertCell().textContent = playerRoles[player.role] || "—";
-    const hp = row.insertCell();
-    hp.className = "party-hp";
-    hp.textContent = player.hp ?? "—";
-    row.insertCell().textContent = playerStatuses[player.status] || "—";
-  }
-  container.append(table);
+  const body = table.tBodies[0];
+  const current = new Map([...body.rows].map((row) => [nameKey(row.dataset.playerName), row]));
+  const next = data.players.map((player) => {
+    const row = current.get(nameKey(player.name)) || calcRow(player, partyId);
+    calcRowUpdates.get(row)(player, calcMarks(partyId)[nameKey(player.name)]);
+    return row;
+  });
+  reconcileChildren(body, next);
+  let note = container.querySelector(":scope > .party-status");
   if (data.unmatched_damage) {
-    const note = node("p", "Некоторые удары в логе не удалось сопоставить с игроками.");
-    note.className = "party-status";
-    container.append(note);
-  }
+    if (!note) {
+      note = node("p", "Некоторые удары в логе не удалось сопоставить с игроками.");
+      note.className = "party-status";
+      container.append(note);
+    }
+  } else note?.remove();
 }
 
 function freezeGroup(container, title, players, kind, previous = false) {
@@ -154,6 +199,17 @@ const live = mode === "log" ? createLiveLog(panel, (info) => {
   updateParty(info);
   renderWorkspace();
 }) : null;
+
+window.addEventListener("storage", (event) => {
+  if (mode !== "calc") return;
+  for (const id of calcMarkCache.keys()) {
+    if (event.key === markStorageKey(id)) calcMarkCache.delete(id);
+  }
+  if (party && event.key === markStorageKey(party.id)) {
+    panel.renderKey = "";
+    renderResult();
+  }
+});
 
 function setHidden(element, value) {
   if (element.hidden !== value) element.hidden = value;
@@ -252,12 +308,13 @@ function renderResult() {
   const key = JSON.stringify([data, turn]);
   if (panel.renderKey === key) return;
   panel.renderKey = key;
-  panel.result.replaceChildren();
   if (mode === "calc") {
-    if (data) renderCalc(panel.result, data);
+    if (data) renderCalc(panel.result, data, party.id);
+    else panel.result.replaceChildren();
     panel.filter.refresh();
     return;
   }
+  panel.result.replaceChildren();
 
   const turns = [...(data?.turns || [])];
   if (data?.upcoming && !turns.some(({ id }) => id === data.upcoming.id)) turns.push(data.upcoming);

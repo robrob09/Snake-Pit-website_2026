@@ -309,14 +309,14 @@ test("the live roster syncs lives, departures and frost while keeping log contro
   const boris = page.locator("[data-live-players] > li").filter({ hasText: "Борис" });
   await expect(boris.locator(".party-roster__lives b")).toHaveText("13");
   await expect(boris.getByText("Возможен мороз")).toBeVisible();
-  await page.getByRole("checkbox", { name: "Дневные жизни" }).uncheck();
+  await page.getByRole("checkbox", { name: "Жизни", exact: true }).uncheck();
   await expect(boris.locator(".party-roster__lives")).toBeHidden();
   await page.getByRole("checkbox", { name: "Показывать мороз" }).uncheck();
   await expect(boris.getByText("Возможен мороз")).toBeHidden();
   await expect(rows).toHaveCount(2);
   departed = true;
   await expect(boris.getByText("В тюрьме")).toBeVisible();
-  await expect(boris.getByText("Врач")).toBeVisible();
+  await expect(boris.locator(".party-roster__role")).toHaveText("Врач");
   await page.getByRole("checkbox", { name: "Показывать мороз" }).check();
   await expect(boris.getByText("Был в морозе")).toBeVisible();
   await page.getByRole("button", { name: /^Игроки/ }).press("Space");
@@ -326,7 +326,168 @@ test("the live roster syncs lives, departures and frost while keeping log contro
   await expect(boris.getByText("Был в морозе")).toBeVisible();
   await useNumber(page, "102");
   await expect(page.getByText("Лог 102")).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "Дневные жизни" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Жизни", exact: true })).toHaveCount(0);
+});
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test(`compact roster and personal marks survive updates at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await mockOverview(page);
+    let revealed = false;
+    await page.route("**/api/v1/parties/101/log*", (route) => {
+      const after = Number(new URL(route.request().url()).searchParams.get("after"));
+      const players = Array.from({ length: 22 }, (_, index) => ({
+        nickname: index === 12 ? "Сын незнакомой Ирэн женщи" : `Игрок ${index}`,
+        status: index === 1 ? "timeout" : index === 2 || revealed && index === 0 ? "dead" : "alive",
+        role: revealed && index === 0 ? "doctor" : "",
+        hp: 25 - index,
+        freeze: index === 3 ? "confirmed" : "unknown",
+        unique_freeze: index === 3,
+      }));
+      const messages = [{ clock: "14:20", kind: "start", text: "Игра началась!" }];
+      return route.fulfill({ headers: cors, json: {
+        status: "ready", party: { ...parties[1], is_over: false, complete: true }, players,
+        count: messages.length, revision: "e".repeat(64), reset: false, messages: messages.slice(after),
+      } });
+    });
+    await page.goto("/party.html?party=101");
+    const roster = page.locator("[data-live-players]");
+    const cards = roster.locator(":scope > li");
+    await expect(cards).toHaveCount(22);
+    await settle(page);
+    const geometry = await roster.evaluate((el) => ({
+      overflow: getComputedStyle(el).overflowY, height: el.clientHeight, content: el.scrollHeight,
+      first: el.children[0].getBoundingClientRect().top, second: el.children[1].getBoundingClientRect().top,
+      feed: document.querySelector("[data-live-scroll]").getBoundingClientRect().top,
+      bottom: el.getBoundingClientRect().bottom,
+    }));
+    expect(geometry.overflow).toBe("visible");
+    expect(geometry.content).toBeLessThanOrEqual(geometry.height + 1);
+    expect(geometry.first).toBe(geometry.second);
+    expect(geometry.feed).toBeGreaterThan(geometry.bottom);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    if (viewport.width <= 500) {
+      const longName = cards.nth(12).locator(".party-roster__details > strong");
+      await expect(longName).toHaveText("Сын незнакомой Ирэн женщи");
+      const textBox = await longName.evaluate((element) => ({
+        wraps: getComputedStyle(element).whiteSpace === "normal",
+        clipped: element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1,
+      }));
+      expect(textBox).toEqual({ wraps: true, clipped: false });
+    }
+    const livesCheckbox = page.getByRole("checkbox", { name: "Жизни", exact: true });
+    await livesCheckbox.focus();
+    const focus = await livesCheckbox.evaluate((input) => {
+      const clip = input.closest(".disclosure__clip").getBoundingClientRect();
+      const label = input.closest("label");
+      const element = getComputedStyle(label).outlineStyle === "none" ? input : label;
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const outset = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      return { visible: style.outlineStyle !== "none", fits: rect.left - outset >= clip.left &&
+        rect.right + outset <= clip.right && rect.top - outset >= clip.top && rect.bottom + outset <= clip.bottom };
+    });
+    expect(focus.visible).toBe(true);
+    expect(focus.fits).toBe(true);
+    await expect(cards.nth(3)).toHaveAttribute("data-unique-freeze", "");
+    const colors = await cards.evaluateAll((elements) => elements.slice(0, 4).map((el) => getComputedStyle(el).backgroundColor));
+    expect(new Set(colors).size).toBe(4);
+
+    const mark = page.getByRole("combobox", { name: "Метка игрока Игрок 0" });
+    await expect(mark.locator("option:checked")).toHaveText("? ▾");
+    await mark.selectOption("mafia");
+    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
+    await page.reload();
+    await expect(page.getByRole("combobox", { name: "Метка игрока Игрок 0" }).locator("option:checked")).toHaveText("Маф ▾");
+    await mark.focus();
+    await mark.evaluate((element) => { element.dataset.originalControl = "yes"; });
+    revealed = true;
+    await expect(cards.nth(0)).toHaveAttribute("data-status", "dead");
+    await expect(mark).toBeFocused();
+    await expect(mark).toHaveAttribute("data-original-control", "yes");
+    await expect(cards.nth(0).locator(".party-roster__role")).toHaveText("Врач");
+    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
+    await expect(mark.locator("option:checked")).toHaveText("Врач ▾");
+    await mark.selectOption("");
+    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toBeHidden();
+    await expect(mark.locator("option:checked")).toHaveText("Врач ▾");
+    await page.reload();
+    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toBeHidden();
+  });
+}
+
+test("the live log and calculator share removable marks without mixing parties", async ({ page }) => {
+  await mockOverview(page);
+  await page.route("**/api/v1/parties/*/log*", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").at(-2);
+    const messages = [{ clock: "14:20", kind: "start", text: `Лог ${id}` }];
+    return route.fulfill({ headers: cors, json: {
+      status: "ready", party: { id, street: twilight, street_code: "ul3", is_over: false, complete: true },
+      players: [{ nickname: "Анна", hp: 17, status: "alive", freeze: "unknown" }],
+      count: 1, revision: "f".repeat(64), reset: false, messages: messages.slice(Number(url.searchParams.get("after"))),
+    } });
+  });
+  await page.goto("/party.html?party=101");
+  await page.getByRole("combobox", { name: "Метка игрока Анна" }).selectOption("maniac");
+  await page.goto("/calculator.html?party=101");
+  let mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
+  await expect(mark.locator("option:checked")).toHaveText("Ман ▾");
+  await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
+  await mark.selectOption("citizen");
+  await page.goto("/party.html?party=102");
+  mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
+  await expect(mark.locator("option:checked")).toHaveText("? ▾");
+  await mark.selectOption("mafia");
+  await page.goto("/party.html?party=101");
+  mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
+  await expect(mark.locator("option:checked")).toHaveText("Мир ▾");
+  await mark.selectOption("");
+  await page.goto("/calculator.html?party=101");
+  await expect(page.getByRole("combobox", { name: "Метка игрока Анна" }).locator("option:checked")).toHaveText("? ▾");
+});
+
+test("calculator keeps a focused mark control while lives update", async ({ page }) => {
+  const state = { hp: 17 };
+  await mockOverview(page, state);
+  await page.goto("/calculator.html?party=101");
+  const mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
+  await mark.focus();
+  await mark.evaluate((element) => { element.dataset.originalControl = "yes"; });
+  state.hp = 11;
+  await expect(page.getByRole("row", { name: /Анна/ }).getByRole("cell", { name: "11" })).toBeVisible();
+  await expect(mark).toBeFocused();
+  await expect(mark).toHaveAttribute("data-original-control", "yes");
+  await mark.selectOption("maniac");
+  await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
+});
+
+test("marks from two open tabs merge and update the other tab", async ({ page, context }) => {
+  const second = await context.newPage();
+  for (const tab of [page, second]) {
+    await mockOverview(tab);
+    await tab.route("**/api/v1/parties/101/log*", (route) => {
+      const after = Number(new URL(route.request().url()).searchParams.get("after"));
+      const messages = [{ clock: "14:20", kind: "start", text: "Игра началась!" }];
+      return route.fulfill({ headers: cors, json: {
+        status: "ready", party: { ...parties[1], is_over: false, complete: true },
+        players: ["Анна", "Борис"].map((nickname) => ({ nickname, hp: 17, status: "alive", freeze: "unknown" })),
+        count: 1, revision: "a".repeat(64), reset: false, messages: messages.slice(after),
+      } });
+    });
+    await tab.goto("/party.html?party=101");
+    await expect(tab.getByRole("combobox", { name: "Метка игрока Борис" })).toBeVisible();
+  }
+  const control = (tab, name) => tab.getByRole("combobox", { name: `Метка игрока ${name}` });
+  await control(page, "Анна").selectOption("mafia");
+  await expect(control(second, "Анна").locator("option:checked")).toHaveText("Маф ▾");
+  await control(second, "Борис").selectOption("maniac");
+  await expect(control(page, "Борис").locator("option:checked")).toHaveText("Ман ▾");
+  await control(page, "Анна").selectOption("");
+  await expect(control(second, "Анна").locator("option:checked")).toHaveText("? ▾");
+  await second.reload();
+  await expect(control(second, "Борис").locator("option:checked")).toHaveText("Ман ▾");
+  await second.close();
 });
 
 test("uses the public snapshot when the production server lacks the live-log route", async ({ page }) => {
@@ -509,10 +670,10 @@ test("a party that ends keeps its selected calculator and links to the final log
     },
   }));
   await page.goto("/calculator.html?party=101");
-  await expect(page.getByRole("table", { name: "Дневные жизни" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Жизни игроков" })).toBeVisible();
   finished = true;
   await expect(page.getByText("Завершена")).toBeVisible();
-  await expect(page.getByRole("table", { name: "Дневные жизни" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Жизни игроков" })).toBeVisible();
   await expect(page).toHaveURL(/\/calculator\.html\?party=101$/);
   await openTool(page, "Живой лог");
   await expect(page.getByText("Конец партии")).toBeVisible();

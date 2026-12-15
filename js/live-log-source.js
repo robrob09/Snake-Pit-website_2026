@@ -33,6 +33,10 @@ function rosterFromSnapshot(party) {
     if (role) player.role = role;
   }
   const assessment = party.freeze?.assessment ?? party.freeze?.current;
+  const eliminated = assessment?.eliminated || [];
+  const certain = [...(assessment?.confirmed || []), ...eliminated.filter((player) => player.confirmed)];
+  const unique = assessment?.absence_possible === false && certain.length === 1 &&
+    !(assessment?.possible || []).length && eliminated.every((player) => player.confirmed) ? nameKey(certain[0].name) : "";
   const frost = new Map();
   for (const certainty of ["possible", "confirmed"]) {
     if (!party.is_over) {
@@ -45,6 +49,8 @@ function rosterFromSnapshot(party) {
   }
   return [...roster].map(([key, player]) => ({
     ...player,
+    ...(typeof assessment?.absence_possible === "boolean" ? { unique_freeze: key === unique && !party.is_over &&
+      ["alive", "pending_jail"].includes(player.status) } : {}),
     freeze: party.can_have_boss === false ? "clear" : frost.get(key) ||
       (!party.is_over && ["alive", "pending_jail"].includes(player.status) ? "unknown" : "clear"),
   }));
