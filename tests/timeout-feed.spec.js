@@ -57,7 +57,7 @@ for (const width of [320, 390, 768, 1280]) {
     await link.click();
     await expect(page).toHaveURL(/\/timeouts\.html$/);
     await expect(page.getByRole("heading", { name: "Тайм-ауты" })).toBeVisible();
-    const rows = feed(page).getByRole("listitem");
+    const rows = feed(page).locator(":scope > li");
     await expect(rows).toHaveCount(10);
     await expect(rows.first()).toContainText("Игрок 0");
     await expect(rows.first().getByRole("link")).toHaveAttribute("href", "https://www.mafiaonline.ru/log/400");
@@ -119,12 +119,12 @@ for (const [label, invalid] of [["long nickname", "Я".repeat(161)], ["too many 
     const calls = [];
     await pages(page, calls);
     await page.goto("/timeouts.html");
-    await expect(feed(page).getByRole("listitem")).toHaveCount(10);
+    await expect(feed(page).locator(":scope > li")).toHaveCount(10);
     await search(page).fill(invalid);
     await search(page).press("Enter");
     await expect(search(page)).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByRole("alert")).toContainText("до 20 ников");
-    await expect(feed(page).getByRole("listitem")).toHaveCount(10);
+    await expect(feed(page).locator(":scope > li")).toHaveCount(10);
     expect(calls).toHaveLength(1);
     await search(page).fill("Анна");
     await expect(page.getByRole("alert")).toBeHidden();
@@ -145,7 +145,7 @@ test("replaces a stale result during search and ignores the earlier response", a
   const started = page.waitForRequest((request) => new URL(request.url()).searchParams.get("nickname") === "Поздний");
   await search(page).press("Enter");
   await started;
-  await expect(feed(page).getByRole("listitem")).toHaveCount(0);
+  await expect(feed(page).locator(":scope > li")).toHaveCount(0);
   await search(page).fill("Нужный");
   await search(page).press("Enter");
   await expect(feed(page)).toContainText("Нужный");
@@ -172,11 +172,14 @@ test("uses Moscow midnight and Russian plural forms, including zero and simultan
   await page.clock.setFixedTime(new Date("2026-07-14T21:30:00Z"));
   const counts = [0, 1, 2, 5, 11, 12, 21, 22, 111, 124];
   const rows = counts.map((gap, i) => entry(i, undefined, gap));
-  rows[1].party_id = rows[0].party_id;
+  rows[0].players = [{ nickname: rows[0].nickname, occurred_at: rows[0].occurred_at },
+    { nickname: "Второй игрок", occurred_at: rows[0].occurred_at }];
+  delete rows[0].nickname;
   rows.push(entry(40));
   await page.route(path, (route) => respond(route, rows));
   await page.goto("/timeouts.html");
   await expect(feed(page).locator("time").first()).toHaveText("Сегодня · 00:02");
+  await expect(feed(page).locator(":scope > li").first().locator("strong")).toHaveText(["Игрок 0", "Второй игрок"]);
   await expect(feed(page).locator("time").nth(1)).toHaveText("Вчера · 23:02");
   await expect(feed(page).locator(".timeout-row__gap:visible")).toHaveText([
     "0 партий", "1 партия", "2 партии", "5 партий", "11 партий", "12 партий",
@@ -198,8 +201,8 @@ test("retries a failed next page with the same cursor, preserves old rows and re
   await expect(page.getByRole("status")).toContainText("следующую часть");
   await expect(feed(page)).toContainText("Игрок 1");
   await retry(page).click();
-  await expect(feed(page).getByRole("listitem")).toHaveCount(3);
-  await expect(feed(page)).toContainText("Другой игрок");
+  await expect(feed(page).locator(":scope > li")).toHaveCount(2);
+  await expect(feed(page).locator(":scope > li").first().locator("strong")).toHaveText(["Игрок 1", "Другой игрок"]);
   expect(calls).toEqual([null, "again", "again"]);
 });
 
@@ -208,17 +211,17 @@ test("does not collapse loaded archive pages on automatic refresh, online or vis
   const calls = [];
   await pages(page, calls);
   await page.goto("/timeouts.html");
-  await expect(feed(page).getByRole("listitem")).toHaveCount(10);
+  await expect(feed(page).locator(":scope > li")).toHaveCount(10);
   await page.clock.fastForward(12500);
   await expect.poll(() => calls.length).toBe(2);
   await more(page).click();
-  await expect(feed(page).getByRole("listitem")).toHaveCount(20);
+  await expect(feed(page).locator(":scope > li")).toHaveCount(20);
   await page.evaluate(() => {
     window.dispatchEvent(new Event("online"));
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await page.clock.fastForward(70000);
-  await expect(feed(page).getByRole("listitem")).toHaveCount(20);
+  await expect(feed(page).locator(":scope > li")).toHaveCount(20);
   expect(calls).toHaveLength(3);
 });
 
@@ -236,7 +239,7 @@ for (const [loaded, transition] of [[10, "visibility"], [20, "visibility"], [10,
       return respond(route, Array.from({ length: 10 }, (_, index) => entry(start + index)), String(start + 10));
     });
     await page.goto("/timeouts.html");
-    const rows = feed(page).getByRole("listitem");
+    const rows = feed(page).locator(":scope > li");
     await expect(rows).toHaveCount(10);
     if (loaded === 20) {
       await more(page).click();
@@ -306,7 +309,7 @@ test("double clicking More sends one request and the first batch remains availab
   await expect(feed(page)).toHaveAttribute("aria-busy", "true");
   await expect(feed(page)).toContainText("Игрок 1");
   release();
-  await expect(feed(page).getByRole("listitem")).toHaveCount(2);
+  await expect(feed(page).locator(":scope > li")).toHaveCount(2);
   expect(olderRequests).toBe(1);
 });
 
@@ -354,6 +357,6 @@ test("late older pages cannot leak into a new filter, even if the user resets ag
   release();
   await page.getByRole("button", { name: "Сбросить" }).click();
   await expect(feed(page)).toContainText("Игрок 0");
-  await expect(feed(page).getByRole("listitem")).toHaveCount(1);
+  await expect(feed(page).locator(":scope > li")).toHaveCount(1);
   await expect(more(page)).toBeVisible();
 });

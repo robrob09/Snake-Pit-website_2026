@@ -207,39 +207,6 @@
   content: "";
 }
 
-.tool-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: clamp(16px, 2.4vw, 24px);
-}
-
-.tool-nav a {
-  display: grid;
-  min-height: 44px;
-  align-content: center;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--party-panel);
-  color: var(--muted);
-  text-align: center;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: clamp(0.84rem, 1.8vw, 0.96rem);
-}
-
-.tool-nav a:hover {
-  color: var(--party-accent);
-  border-color: var(--party-accent);
-}
-
-.tool-nav a[aria-current="page"] {
-  border-color: var(--party-accent);
-  background: var(--party-accent-bg);
-  color: var(--party-accent);
-}
-
 .party-panel {
   animation: party-appear 180ms ease;
 }
@@ -285,6 +252,14 @@
   border-collapse: collapse;
   text-align: left;
   font-size: 0.9rem;
+}
+
+.party-table caption {
+  margin-bottom: 12px;
+  color: var(--heading);
+  text-align: left;
+  font-size: 1.15rem;
+  font-weight: 720;
 }
 
 .party-table :is(td, th) {
@@ -360,12 +335,25 @@
 }
 
 .party-freeze-group--unique {
+  background: var(--party-accent-bg);
   border-color: var(--party-accent);
+  color: var(--party-accent);
+}
+
+.party-panel[data-party-tool="log"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.party-panel[data-party-tool="log"] > .party-status {
+  grid-column: 1 / -1;
 }
 
 .party-live__stream {
-  max-height: min(52svh, 36rem);
-  min-height: min(16svh, 7rem);
+  max-height: min(60svh, 42rem);
+  min-height: min(18svh, 8rem);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -373,6 +361,12 @@
   border-radius: 12px;
   background: var(--party-field);
   overflow-anchor: none;
+}
+
+.party-live__stream:focus-visible,
+.party-roster :is(button, ul, input):focus-visible {
+  outline: 2px solid var(--party-accent);
+  outline-offset: -2px;
 }
 
 .party-live__messages,
@@ -388,12 +382,13 @@
 
 .party-live__message {
   display: grid;
-  grid-template-columns: minmax(34px, auto) minmax(0, 1fr);
-  gap: 8px;
-  padding: 6px 0;
+  grid-template-columns: minmax(4ch, max-content) minmax(0, 1fr);
+  gap: clamp(8px, 2vw, 16px);
+  padding: 10px 0;
   border-bottom: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
@@ -411,10 +406,17 @@
   font-weight: 700;
 }
 
+.party-live__message--turn {
+  margin-inline: -4px;
+  padding-inline: 4px;
+  background: var(--party-accent-bg);
+}
+
 .party-live__clock {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
+  font-size: 0.88em;
+  padding-block-start: 0.12em;
 }
 
 .party-live__jump {
@@ -423,73 +425,185 @@
 }
 
 .party-roster {
-  margin: -12px 0 4px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--party-panel);
+}
+
+.party-roster__toggle {
+  width: 100%;
+  padding-inline: 4px;
+  color: var(--heading);
+  font-size: 1rem;
+}
+
+.party-roster__toggle [data-player-count] {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.party-roster__toggle svg {
+  margin-inline-start: auto;
+  color: var(--party-accent);
+}
+
+.party-roster__controls {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 4px 8px;
+}
+
+.party-roster__controls [data-player-filter] {
+  flex: 1 1 15rem;
+  max-width: none;
+  margin: 0;
+}
+
+.party-roster__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 4px;
+  cursor: pointer;
+}
+
+.party-tools .party-roster__option input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0 2px;
+  accent-color: var(--party-accent);
+}
+
+.party-roster__option:focus-within {
+  border-radius: 6px;
+  outline: 2px solid var(--party-accent);
 }
 
 .party-roster ul {
-  padding: 0 0 14px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
   gap: 8px;
+  max-height: min(38svh, 22rem);
+  margin-block-end: 10px;
+  padding: 2px;
+  overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .party-roster li {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px;
+  min-width: 0;
+  border: 1px solid var(--border);
   background: var(--surface-soft);
   border-radius: 8px;
   overflow-wrap: anywhere;
 }
 
-.party-roster strong,
-.party-roster small {
-  display: block;
-  font-size: 0.81rem;
+.party-roster__details {
+  min-width: 0;
 }
 
-.party-roster small {
+.party-roster__details > strong {
+  display: block;
+  color: var(--heading);
+  font-size: 0.99rem;
+  font-weight: 700;
+}
+
+.party-roster__status,
+.party-roster__role {
+  display: inline-block;
+  margin-inline-end: 8px;
   color: var(--muted);
+  font-size: 0.84rem;
 }
 
 .party-roster__avatar {
-  position: relative;
   display: grid;
-  flex: 0 0 32px;
-  height: 32px;
+  flex: 0 0 30px;
+  height: 30px;
   place-items: center;
-  overflow: hidden;
-  border: 1px solid currentColor;
-  border-radius: 50%;
+  border: 1px solid var(--border);
+  border-radius: 9px;
   background: var(--party-accent-bg);
   color: var(--party-accent);
   font-weight: 680;
 }
 
-.party-roster [data-freeze="confirmed"] .party-roster__avatar,
-.party-roster [data-freeze="possible"] .party-roster__avatar {
-  color: var(--blue);
+.party-roster__lives {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin-block: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
-.party-roster [data-freeze="possible"] .party-roster__avatar {
+.party-roster__lives b {
+  color: var(--heading);
+  font-size: 1.3rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.party-roster__freeze {
+  display: table;
+  margin-top: 4px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 0.81rem;
+  font-weight: 700;
+}
+
+.party-roster [data-freeze="confirmed"] .party-roster__freeze {
+  background: var(--party-accent-bg);
+  color: var(--party-accent);
+}
+
+.party-roster [data-freeze="possible"] .party-roster__freeze {
   border-style: dashed;
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  color: var(--blue);
+  font-weight: 600;
 }
 
-.party-roster [data-status="jailed"] .party-roster__avatar {
-  background: repeating-linear-gradient(90deg, var(--party-field) 0 4px, var(--border) 4px 5px);
+.party-roster:not([data-hide-freeze]) li[data-freeze="confirmed"] {
+  border-color: var(--party-accent);
+}
+
+.party-roster :is([data-status="pending_jail"], [data-status="timeout"]) .party-roster__status,
+.party-roster [data-status="pending_jail"] .party-roster__lives b {
+  color: var(--timeout-accent);
+}
+
+.party-roster :is([data-status="dead"], [data-status="jailed"], [data-status="timeout"], [data-status="left"])
+  .party-roster__avatar {
+  background: var(--party-field);
   color: var(--muted);
 }
 
-.party-roster [data-status="dead"] .party-roster__avatar::after {
-  position: absolute;
-  inset: auto -6px 3px auto;
-  width: 26px;
-  height: 5px;
-  border-block: 1px solid #fff9;
-  background: #192129;
-  transform: rotate(-45deg);
-  content: "";
+.party-roster[data-hide-lives] .party-roster__lives,
+.party-roster[data-hide-freeze] .party-roster__freeze {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .party-panel[data-party-tool="log"]:has(.party-roster:not([hidden]) [aria-expanded="true"].party-roster__toggle) {
+    grid-template-columns: minmax(0, 310px) minmax(0, 1fr);
+  }
+
+  .party-roster ul {
+    max-height: min(48svh, 31rem);
+  }
 }
 
 @media (max-width: 700px) {
@@ -503,17 +617,6 @@
 
   .party-id-form {
     margin-top: 14px;
-  }
-
-  .tool-nav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .tool-nav a {
-    padding-inline: 4px;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
   }
 
   .party-table,

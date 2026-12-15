@@ -27,29 +27,39 @@ function gameCount(count, filtered) {
 function timeoutRow(item, filtered) {
   const row = node("li");
   row.className = "timeout-row";
-  row.dataset.event = eventKey(item);
+  row.dataset.event = item.party_id;
   const entry = node("div");
   entry.className = "timeout-row__entry";
-  const details = node("div");
-  details.append(node("strong", item.nickname));
   const location = node("span");
   location.append(partyLink(item.party_id));
   if (item.street) location.append(` · ${item.street}`);
-  details.append(location);
   const stamp = node("time", displayDate(item.occurred_at));
   stamp.dateTime = item.occurred_at;
-  entry.append(details, stamp);
-  row.append(entry);
-  if (Number.isInteger(item.parties_since_previous)) {
-    const gap = node("div", gameCount(item.parties_since_previous, filtered));
-    gap.className = "timeout-row__gap";
-    row.append(gap);
-  }
+  entry.append(location, stamp);
+  const players = node("ul");
+  players.className = "timeout-row__players";
+  const gap = node("div");
+  gap.className = "timeout-row__gap";
+  row.append(entry, players, gap);
+  updateTimeoutRow(row, item, filtered);
   return row;
 }
 
-function eventKey(item) {
-  return JSON.stringify([item.party_id, nameKey(item.nickname)]);
+function updateTimeoutRow(row, group, filtered) {
+  const players = row.querySelector(".timeout-row__players");
+  const names = [...group.players.values()].map(({ nickname, occurred_at }) => {
+    const item = node("li");
+    item.append(node("strong", nickname));
+    if (occurred_at !== group.occurred_at) {
+      const stamp = node("time", displayDate(occurred_at));
+      stamp.dateTime = occurred_at;
+      item.append(stamp);
+    }
+    return item;
+  });
+  players.replaceChildren(...names);
+  showText(row.querySelector(".timeout-row__gap"),
+    Number.isInteger(group.parties_since_previous) ? gameCount(group.parties_since_previous, filtered) : "");
 }
 
 const panel = document.querySelector("#player-timeouts");
@@ -73,6 +83,7 @@ let request;
 let renderedKey = "";
 let retryBefore = null;
 let interruptedBefore = null;
+const groups = new Map();
 
 function cancel() {
   clearTimeout(timer);
@@ -90,12 +101,30 @@ function renderPage(data, before) {
   const rows = [];
   const key = before ? "" : JSON.stringify([dates.format(Date.now()), data.items]);
   if (before || key !== renderedKey) {
-    const seen = new Set(before ? Array.from(list.children, (row) => row.dataset.event) : []);
+    if (!before) groups.clear();
+    const updated = new Set();
     for (const item of data.items) {
-      const id = eventKey(item);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      rows.push(timeoutRow(item, names.length > 0));
+      let group = groups.get(item.party_id);
+      if (!group) {
+        group = { ...item, players: new Map(), row: null };
+        groups.set(item.party_id, group);
+      }
+      // Older API deployments paginate individual players. Merge their rows
+      // into the same group even when a party straddles the page boundary.
+      for (const player of item.players || [item]) {
+        const key = nameKey(player.nickname);
+        if (group.players.has(key)) continue;
+        group.players.set(key, player);
+        if (!item.players) group.parties_since_previous = item.parties_since_previous;
+        updated.add(group);
+      }
+    }
+    for (const group of updated) {
+      if (group.row) updateTimeoutRow(group.row, group, names.length > 0);
+      else {
+        group.row = timeoutRow(group, names.length > 0);
+        rows.push(group.row);
+      }
     }
   }
   if (before) {
@@ -138,7 +167,7 @@ async function load(before = null) {
   if (before) more.setAttribute("aria-disabled", "true");
   retry.setAttribute("aria-disabled", "true");
   try {
-    const query = new URLSearchParams({ limit: "10" });
+    const query = new URLSearchParams({ limit: "10", group: "party" });
     for (const name of names) query.append("nickname", name);
     if (before) query.set("before", before);
     const response = await fetch(`${apiBase}/api/v1/player-timeouts?${query}`, {
@@ -170,6 +199,7 @@ function restart() {
   cursor = retryBefore = interruptedBefore = null;
   viewingArchive = false;
   renderedKey = "";
+  groups.clear();
   list.replaceChildren();
   streak.hidden = more.hidden = latest.hidden = retry.hidden = coverage.hidden = true;
   clear.hidden = !names.length;

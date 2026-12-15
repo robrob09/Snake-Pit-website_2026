@@ -11,6 +11,17 @@ export const playerStatuses = {
   dead: "Погиб", timeout: "Тайм-аут", left: "Покинул партию",
 };
 
+export const playerRoles = {
+  citizen: "Честный", child: "Дитя босса", mafia: "Мафия", boss: "Босс",
+  commissioner: "Комиссар", sergeant: "Сержант", doctor: "Врач", maniac: "Маньяк",
+  hooligan: "Хулиган", lawyer: "Адвокат", sheriff: "Шериф", guard: "Телохранитель",
+  ninja: "Ниндзя", samurai: "Самурай", yakuza: "Якудза",
+};
+
+export function isTwilight(party) {
+  return party.street_code === "ul3" || (!party.street_code && party.street === "Сумеречный переулок");
+}
+
 export function node(tag, value) {
   const element = document.createElement(tag);
   if (value !== undefined) element.textContent = value;
@@ -27,6 +38,7 @@ export function disclosure(button, onChange) {
   function setExpanded(expanded) {
     button.setAttribute("aria-expanded", String(expanded));
     content.inert = !expanded;
+    content.setAttribute("aria-hidden", String(!expanded));
     onChange?.(expanded);
   }
   button.addEventListener("click", () => setExpanded(content.inert));

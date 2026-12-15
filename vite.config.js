@@ -2,8 +2,8 @@ const { readFileSync } = require("node:fs");
 const { basename, resolve } = require("node:path");
 
 const partyTools = {
-  "party.html": ["Живой лог", "Живой и архивный лог партии «Мафии онлайн» по номеру."],
-  "calculator.html": ["Калькулятор Сумрака", "Репутация и статус игроков в партиях Сумеречного переулка."],
+  "party.html": ["Живой лог", "Лог партии «Мафии онлайн», статусы игроков, дневные жизни и поиск мороза."],
+  "calculator.html": ["Калькулятор Сумрака", "Дневные жизни и статус игроков в партиях Сумеречного переулка."],
   "freeze.html": ["Поиск мороза", "Возможные и подтверждённые цели мороза по ходам партии «Мафии онлайн»."],
 };
 
@@ -15,13 +15,9 @@ const partyToolLayout = {
       const page = basename(filename);
       if (!Object.hasOwn(partyTools, page)) return;
       const [title, description] = partyTools[page];
-      const links = Object.entries(partyTools).map(([href, [label]]) => {
-        const current = page === href ? ' aria-current="page"' : "";
-        return `          <a href="${href}" data-party-link${current}>${label}</a>`;
-      }).join("\n");
-      const values = { page, title, description, links, panel };
+      const values = { page, title, description, panel };
       const layout = readFileSync(resolve(__dirname, "templates/party-tool.html"), "utf8");
-      return layout.replace(/{{(page|title|description|links|panel)}}/g, (_, key) => values[key]);
+      return layout.replace(/{{(page|title|description|panel)}}/g, (_, key) => values[key]);
     },
   },
 };

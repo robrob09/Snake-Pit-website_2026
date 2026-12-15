@@ -27,6 +27,7 @@ async function run() {
     expect(response.status()).toBe(200);
     const data = await response.json();
     expect(data.items).toHaveLength(10);
+    expect(data.items.every(({ players }) => Array.isArray(players) && players.length)).toBe(true);
     await check(page).toHaveURL(/\/timeouts\.html$/);
     const rows = page.locator("[data-timeout-list] > li");
     await check(rows).toHaveCount(10);
@@ -36,7 +37,8 @@ async function run() {
     expect(new Set(ids).size).toBe(20);
     await check(page.locator(".timeout-row__gap:visible")).toHaveCount(19);
 
-    const names = [...new Map(data.items.map(({ nickname }) => [normalizedName(nickname), nickname])).values()].slice(0, 2);
+    const names = [...new Map(data.items.flatMap(({ players }) =>
+      players.map(({ nickname }) => [normalizedName(nickname), nickname]))).values()].slice(0, 2);
     expect(names).toHaveLength(2);
     const input = page.getByLabel("Поиск по никам и псевдонимам");
     await input.fill(names.join(", "));
@@ -50,7 +52,7 @@ async function run() {
     expect(filtered.status()).toBe(200);
     const hits = (await filtered.json()).items;
     expect(hits.length).toBeGreaterThan(0);
-    await check(rows.locator("strong")).toHaveText(hits.map(({ nickname }) => nickname));
+    await check(rows.locator("strong")).toHaveText(hits.flatMap(({ players }) => players.map(({ nickname }) => nickname)));
     const normalized = names.map(normalizedName);
     const matches = await rows.locator("strong").allTextContents();
     expect(matches.every((name) => normalized.includes(normalizedName(name)))).toBe(true);
@@ -66,15 +68,16 @@ async function run() {
     await number.press("Enter");
     expect((await (await log).json()).party.id).toBe(id);
     await check(page.locator("[data-party-context]")).toContainText(id);
-    await check(page.locator("[data-live-messages]")).toContainText(data.items[0].nickname);
+    await check(page.locator("[data-live-messages]")).toContainText(data.items[0].players[0].nickname);
     console.log(`Public log for party ${id} OK.`);
 
     await page.goto(new URL("/freeze.html?party=4720586&turn=day%3A2", origin).href);
     await check(page.getByRole("combobox", { name: "Ход", exact: true })).toHaveText("Ход 2");
     await check(page.getByText("Мороза не было. При морозе ход закрылся бы раньше.")).toBeVisible();
-    const tools = page.getByRole("navigation", { name: "Инструменты партии" });
-    await tools.getByRole("link", { name: "Калькулятор Сумрака" }).click();
-    await check(page.getByRole("table", { name: "Жизни игроков" })).toBeVisible();
+    await check(page.getByRole("navigation", { name: "Инструменты партии" })).toHaveCount(0);
+    await page.locator(".tools-back").click();
+    await page.getByRole("link", { name: "Калькулятор Сумрака" }).click();
+    await check(page.getByRole("table", { name: "Дневные жизни" })).toBeVisible();
     await check(page.getByRole("link", { name: "№ 4720586" })).toBeVisible();
     expect(errors).toEqual([]);
     console.log("Published freeze correction and calculator for party 4720586 OK.");

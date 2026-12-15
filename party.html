@@ -1,19 +1,32 @@
         <section class="party-panel" data-party-tool="log" aria-label="Лог партии">
           <p class="party-status" data-tool-status role="status" hidden></p>
           <div class="party-roster" data-live-roster hidden>
-            <button class="text-action" type="button" aria-expanded="false" aria-controls="party-players">
+            <button class="text-action party-roster__toggle" type="button" aria-expanded="true" aria-controls="party-players">
               Игроки <span data-player-count></span>
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
             </button>
-            <div class="disclosure" id="party-players" inert>
+            <div class="disclosure" id="party-players">
               <div class="disclosure__clip">
-                <div data-player-filter hidden></div>
-                <ul data-live-players></ul>
+                <div class="party-roster__controls">
+                  <div data-player-filter hidden></div>
+                  <label class="party-roster__option" data-lives-option hidden>
+                    <input type="checkbox" data-show-lives checked />
+                    Дневные жизни
+                  </label>
+                  <label class="party-roster__option" data-freeze-option hidden>
+                    <input type="checkbox" data-show-freeze checked />
+                    Показывать мороз
+                  </label>
+                </div>
+                <ul aria-label="Состав партии" tabindex="0" data-live-players></ul>
+                <p class="party-status" data-live-lives-status hidden></p>
               </div>
             </div>
           </div>
-          <div class="party-live__stream" role="region" aria-label="Сообщения лога" tabindex="0" data-live-scroll hidden>
-            <ol class="party-live__messages" data-live-messages></ol>
+          <div class="party-live">
+            <div class="party-live__stream" role="region" aria-label="Сообщения лога" tabindex="0" data-live-scroll hidden>
+              <ol class="party-live__messages" data-live-messages></ol>
+            </div>
+            <button class="party-button party-live__jump" type="button" data-live-jump hidden>К новым сообщениям</button>
           </div>
-          <button class="party-button party-live__jump" type="button" data-live-jump hidden>К новым сообщениям</button>
         </section>

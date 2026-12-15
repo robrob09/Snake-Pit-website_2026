@@ -2,14 +2,9 @@ import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
 import { setupPlayerFilter } from "./player-filter.js";
 import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
-import { apiBase, moscowDate, node, playerStatuses, renderPartyContext, showText } from "./tool-elements.js";
-
-const roles = {
-  citizen: "Честный", child: "Дитя босса", mafia: "Мафия", boss: "Босс",
-  commissioner: "Комиссар", sergeant: "Сержант", doctor: "Врач", maniac: "Маньяк",
-  hooligan: "Хулиган", lawyer: "Адвокат", sheriff: "Шериф", guard: "Телохранитель",
-  ninja: "Ниндзя", samurai: "Самурай", yakuza: "Якудза",
-};
+import {
+  apiBase, isTwilight, moscowDate, node, playerRoles, playerStatuses, renderPartyContext, showText,
+} from "./tool-elements.js";
 const freezeStatuses = {
   waiting: "Ход босса ещё не появился в логе",
   no_boss: "В этой партии нет босса",
@@ -48,9 +43,9 @@ function renderCalc(container, data) {
   }
   const table = node("table");
   table.className = "party-table";
-  table.setAttribute("aria-label", "Жизни игроков");
+  table.createCaption().textContent = "Дневные жизни";
   const heading = table.createTHead().insertRow();
-  for (const label of ["Игрок", "Роль", "HP", "Статус"]) {
+  for (const label of ["Игрок", "Роль", "Жизни", "Статус"]) {
     const header = node("th", label);
     header.scope = "col";
     heading.append(header);
@@ -62,7 +57,7 @@ function renderCalc(container, data) {
     if (player.status === "pending_jail") row.className = "party-player--pending";
     else if (player.status !== "alive") row.className = "party-player--departed";
     row.insertCell().textContent = player.name;
-    row.insertCell().textContent = roles[player.role] || "—";
+    row.insertCell().textContent = playerRoles[player.role] || "—";
     const hp = row.insertCell();
     hp.className = "party-hp";
     hp.textContent = player.hp ?? "—";
@@ -76,14 +71,14 @@ function renderCalc(container, data) {
   }
 }
 
-function freezeGroup(container, title, players, kind) {
+function freezeGroup(container, title, players, kind, previous = false) {
   if (!players.length) return;
   const group = node("div");
   group.className = `party-freeze-group party-freeze-group--${kind}`;
   const list = node("ul");
   for (const player of players) {
     let note = "";
-    if (kind === "previous") note = departureReasons[player.reason] || "мороз снят";
+    if (previous) note = departureReasons[player.reason] || "мороз снят";
     if (kind === "possible" && player.reason === "death") note = "мог погибнуть в морозе";
     const item = node("li", note ? `${player.name} (${note})` : player.name);
     item.dataset.playerName = player.name;
@@ -93,17 +88,23 @@ function freezeGroup(container, title, players, kind) {
   container.append(group);
 }
 
-function renderFreeze(container, view) {
+function renderFreeze(container, view, revision) {
+  // During a rolling update, older API snapshots place a proven departure in
+  // previous without setting unique. The verdict itself is already confirmed.
+  const unique = view.unique || ((revision ?? 0) < 2 && view.previous.length === 1 && !(
+    view.confirmed.length || view.possible.length || view.assessment.absence_possible !== false
+  ));
   const status = node("p", freezeStatuses[view.status] || "Сводка мороза пока недоступна.");
   status.className = "party-freeze-status";
   container.append(status);
-  if (roles[view.assessment.role]) {
-    container.append(node("p", `Роль цели мороза — ${roles[view.assessment.role]}.`));
+  if (playerRoles[view.assessment.role]) {
+    container.append(node("p", `Роль цели мороза — ${playerRoles[view.assessment.role]}.`));
   }
   if (view.released_on_departure) container.append(node("p", "Мороз снят после выбытия босса."));
-  freezeGroup(container, "Подтверждённый мороз", view.confirmed, view.unique ? "unique" : "confirmed");
+  freezeGroup(container, "Подтверждённый мороз", view.confirmed, unique ? "unique" : "confirmed");
   freezeGroup(container, "Возможный мороз", view.possible, "possible");
-  freezeGroup(container, "Предыдущий мороз", view.previous, "previous");
+  freezeGroup(container, unique ? "Подтверждённый мороз" : "Предыдущий мороз",
+    view.previous, unique ? "unique" : "previous", true);
   if (view.possible.length && view.assessment.absence_possible && !view.departure_snapshot && view.status !== "uncertain") {
     container.append(node("p", "Мороз пока не подтверждён."));
   }
@@ -177,9 +178,7 @@ function selectParty(id, initialTurn = "") {
 
 function catalogueParties() {
   const parties = overview?.catalogue.parties || [];
-  if (mode === "calc") {
-    return parties.filter(({ street_code, street }) => street_code === "ul3" || (!street_code && street === "Сумеречный переулок"));
-  }
+  if (mode === "calc") return parties.filter(isTwilight);
   if (mode === "freeze") return parties.filter(({ can_have_boss }) => can_have_boss !== false);
   return parties;
 }
@@ -275,13 +274,13 @@ function renderResult() {
   if (turn && !selected) options.push([turn, `Ход ${turn.split(":").at(-1)}`]);
   updateTurns(options, turn);
   setHidden(turnControl, !turns.length && !turn);
-  const freezeView = turn ? selected?.view : data?.current;
-  if (!turn && data?.night_status && data.night_status !== freezeView?.status && freezeStatuses[data.night_status]) {
-    const night = node("p", `Ночь · ${freezeStatuses[data.night_status]}`);
+  const automatic = data?.upcoming?.view ?? (view?.party?.is_over ? turns.at(-1)?.view : data?.current) ?? data?.current;
+  const freezeView = turn ? selected?.view : automatic;
+  if (!turn && data?.night_status === "boss_turn") {
+    const night = node("p", freezeStatuses.boss_turn);
     night.className = "party-status";
     panel.result.append(night);
-  }
-  if (freezeView) renderFreeze(panel.result, freezeView);
+  } else if (freezeView) renderFreeze(panel.result, freezeView, data.revision);
   else if (data && turn) panel.result.append(node("p", "Сводка выбранного хода пока недоступна."));
   panel.filter.refresh();
 }

@@ -94,16 +94,25 @@
   display: flex;
   justify-content: space-between;
   gap: 3px 14px;
-  padding-block: 15px;
+  padding-block: 12px 4px;
   overflow-wrap: anywhere;
 }
 
-.timeout-row__entry strong,
-.timeout-row__entry span {
-  display: block;
+.timeout-row__players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
 }
 
-.timeout-row__entry strong {
+.timeout-row__players li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.timeout-row__players strong {
   color: var(--heading);
   font-size: 1.05rem;
 }
@@ -116,9 +125,12 @@
 }
 
 .timeout-row time {
-  flex: none;
   padding-top: 2px;
   font-variant-numeric: tabular-nums;
+}
+
+.timeout-row__players time {
+  margin-inline-start: 6px;
 }
 
 .timeout-row__gap {
@@ -134,7 +146,7 @@
   content: "";
 }
 
-/* The boundary belongs between events, including across loaded pages. */
+/* The boundary belongs between parties, including across loaded pages. */
 .timeout-row:last-child .timeout-row__gap {
   display: none;
 }

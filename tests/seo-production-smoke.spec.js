@@ -56,7 +56,7 @@ const pages = [
     path: "/party.html",
     canonical: "https://snakepit.ru/party.html",
     title: "Живой лог | Змеиное логово",
-    description: "Живой и архивный лог партии «Мафии онлайн» по номеру.",
+    description: "Лог партии «Мафии онлайн», статусы игроков, дневные жизни и поиск мороза.",
     marker: {
       selector: "main h1",
       text: "Живой лог",
@@ -66,7 +66,7 @@ const pages = [
     path: "/calculator.html",
     canonical: "https://snakepit.ru/calculator.html",
     title: "Калькулятор Сумрака | Змеиное логово",
-    description: "Репутация и статус игроков в партиях Сумеречного переулка.",
+    description: "Дневные жизни и статус игроков в партиях Сумеречного переулка.",
     marker: {
       selector: "main h1",
       text: "Калькулятор Сумрака",
