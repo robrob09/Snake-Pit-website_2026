@@ -15,7 +15,7 @@ const freezeStatuses = {
   boss_turn: "Идёт ход босса",
   acted: "Босс сделал ход",
   failed: "Босс не смог никого заморозить",
-  uncertain: "Босс мог пропустить ход",
+  uncertain: "Босс мог не сходить",
   new_freeze: "Подтверждён новый мороз",
   released: "Мороз снят",
   jailed: "Босса посадили",
@@ -26,6 +26,7 @@ const freezeStatuses = {
   unknown: "Исход хода босса пока неясен",
   unmatched_target: "Цель мороза отсутствует в списке игроков",
 };
+const departureActionStatuses = new Set(["uncertain", "idle", "no_freeze_by_votes", "failed", "unknown", "incomplete", "unmatched_target"]);
 const departureReasons = {
   death: "погиб в морозе", jail: "посажен в морозе", automatic_jail: "посажен в морозе",
   timeout: "выбыл по тайм-ауту в морозе", exit: "покинул партию в морозе",
@@ -175,7 +176,9 @@ function renderFreeze(container, view, revision) {
   const unique = view.unique || ((revision ?? 0) < 2 && view.previous.length === 1 && !(
     view.confirmed.length || view.possible.length || view.assessment.absence_possible !== false
   ));
-  const status = node("p", freezeStatuses[view.status] || "Сводка мороза пока недоступна.");
+  const statusText = freezeStatuses[view.status] || "Сводка мороза пока недоступна.";
+  const departureAction = departureActionStatuses.has(view.before_departure) ? freezeStatuses[view.before_departure] : "";
+  const status = node("p", departureAction ? `${statusText}. ${departureAction}` : statusText);
   status.className = "party-freeze-status";
   container.append(status);
   if (playerRoles[view.assessment.role]) {

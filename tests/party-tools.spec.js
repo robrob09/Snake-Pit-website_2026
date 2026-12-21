@@ -1150,7 +1150,23 @@ test("the archived second turn can explain why there was no freeze", async ({ pa
   await expect(page.locator(".party-freeze-group")).toHaveCount(0);
 });
 
-for (const revision of [1, 2, 3]) {
+test("the boss timeout remains visible when turn two is sealed by his jail", async ({ page }) => {
+  await page.route("**/api/v1/overview*", (route) => {
+    const data = result(new URL(route.request().url()), { catalogue: [] });
+    data.freeze.data.revision = 4;
+    const view = { status: "jailed", before_departure: "uncertain", departure_snapshot: true,
+      assessment: { absence_possible: true }, confirmed: [], previous: [], unique: false,
+      possible: [{ name: "Varis" }, { name: "БАДУ ЛАЙ" }, { name: "Лорик", reason: "death" }] };
+    data.freeze.data.turns.push({ id: "day:2", first: 2, last: 2, kind: "day", view });
+    return route.fulfill({ headers: cors, json: data });
+  });
+  await page.goto("/freeze.html?party=4721309&turn=day%3A2");
+  await expect(page.locator(".party-freeze-status")).toHaveText("Босса посадили. Босс мог не сходить");
+  await expect(page.locator(".party-freeze-group--possible")).toContainText("Лорик (мог погибнуть в морозе)");
+  await expect(page.locator(".party-freeze-group--unique")).toHaveCount(0);
+});
+
+for (const revision of [1, 2, 3, 4]) {
   test(`a departed player who was the unique freeze stays highlighted with API revision ${revision}`, async ({ page }) => {
     await page.route("**/api/v1/overview*", (route) => {
       const data = result(new URL(route.request().url()), { catalogue: [] });
