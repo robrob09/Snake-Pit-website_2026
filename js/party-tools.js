@@ -2,7 +2,7 @@ import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
 import { setupPlayerFilter } from "./player-filter.js";
 import { nameKey } from "./nicknames.js";
-import { changeMark, createMarkControl, marks, markStorageKey, playerFaction, readMarks, reconcileChildren } from "./player-marks.js";
+import { availableMarks, changeMark, createMarkControl, marks, markStorageKey, playerFaction, readMarks, reconcileChildren } from "./player-marks.js";
 import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
 import {
   apiBase, isTwilight, moscowDate, node, playerRoles, playerStatuses, renderPartyContext, showText,
@@ -95,7 +95,7 @@ function calcRow(player, partyId) {
     event.preventDefault();
     if (control.trigger.getAttribute("aria-expanded") !== "true") control.trigger.click();
   });
-  calcRowUpdates.set(row, (next, mark) => {
+  calcRowUpdates.set(row, (next, mark, allowed) => {
     currentPlayer = next;
     row.dataset.playerName = next.name;
     row.dataset.status = next.status;
@@ -108,12 +108,12 @@ function calcRow(player, partyId) {
     hp.title = [description, next.hp == null ? "" : `Дневные жизни: ${next.hp}`].filter(Boolean).join(" · ");
     if (description) hp.setAttribute("aria-label", departed ? description : `${hp.textContent} · ${description}`);
     else hp.removeAttribute("aria-label");
-    control.update(next.name, next.role, mark);
+    control.update(next.name, next.role, mark, allowed);
   });
   return row;
 }
 
-function renderCalc(container, data, partyId) {
+function renderCalc(container, data, partyId, allowed) {
   if (!data.players.length) {
     container.replaceChildren(node("p", "В логе ещё нет состава партии."));
     return;
@@ -137,7 +137,7 @@ function renderCalc(container, data, partyId) {
   const current = new Map([...body.rows].map((row) => [nameKey(row.dataset.playerName), row]));
   const next = data.players.map((player) => {
     const row = current.get(nameKey(player.name)) || calcRow(player, partyId);
-    calcRowUpdates.get(row)(player, calcMarks(partyId)[nameKey(player.name)]);
+    calcRowUpdates.get(row)(player, calcMarks(partyId)[nameKey(player.name)], allowed);
     return row;
   });
   reconcileChildren(body, next);
@@ -341,11 +341,12 @@ function renderResult() {
   const data = view?.status === "wrong_street" ? null : view?.data;
   if (!data && ["unavailable", "stale", "pending"].includes(view?.status) && panel.result.childElementCount) return;
   // Chat-only updates change the snapshot timestamp but not the players' HP.
-  const key = JSON.stringify([data, turn]);
+  const allowed = mode === "calc" && data ? availableMarks(view.party, data.players) : null;
+  const key = JSON.stringify([data, turn, allowed]);
   if (panel.renderKey === key) return;
   panel.renderKey = key;
   if (mode === "calc") {
-    if (data) renderCalc(panel.result, data, party.id);
+    if (data) renderCalc(panel.result, data, party.id, allowed);
     else panel.result.replaceChildren();
     panel.filter.refresh();
     return;

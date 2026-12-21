@@ -1,7 +1,7 @@
 import { createLogSource } from "./live-log-source.js";
 import { disclosure, isTwilight, node, playerRoles, playerStatuses, showText } from "./tool-elements.js";
 import { nameKey } from "./nicknames.js";
-import { changeMark, createMarkControl, marks, markStorageKey, playerFaction, readMarks, reconcileChildren } from "./player-marks.js";
+import { availableMarks, changeMark, createMarkControl, marks, markStorageKey, playerFaction, readMarks, reconcileChildren } from "./player-marks.js";
 
 const statuses = {
   pending: "Открываем лог партии…",
@@ -107,7 +107,7 @@ function rosterItem(player, setMark) {
     markLabel.hidden = !value;
   });
   item.append(role.element, label);
-  rosterUpdates.set(item, (next, twilight, finished, mark) => {
+  rosterUpdates.set(item, (next, twilight, finished, mark, allowed) => {
     currentPlayer = next;
     item.dataset.playerName = next.nickname;
     item.dataset.status = next.status;
@@ -125,7 +125,7 @@ function rosterItem(player, setMark) {
       confirmed: active && !finished ? "В морозе" : "Был в морозе",
       possible: active ? "Возможен мороз" : "Мог быть в морозе",
     }[next.freeze] || "");
-    role.update(next.nickname, next.role, mark);
+    role.update(next.nickname, next.role, mark, allowed);
   });
   return item;
 }
@@ -224,7 +224,8 @@ export function createLiveLog(panel, onParty) {
     lastRoster = data;
     const twilight = isTwilight(data.party);
     const hasBoss = data.party.can_have_boss ?? data.players.some(({ freeze }) => ["confirmed", "possible"].includes(freeze));
-    const key = JSON.stringify([twilight, hasBoss, data.party.is_over, data.unmatched_damage, data.players]);
+    const allowed = availableMarks(data.party, data.players);
+    const key = JSON.stringify([twilight, hasBoss, data.party.is_over, data.unmatched_damage, data.players, allowed]);
     if (rosterKey !== key) {
       roster.hidden = !data.players.length;
       livesOption.hidden = !twilight;
@@ -233,7 +234,7 @@ export function createLiveLog(panel, onParty) {
       const current = new Map([...players.children].map((item) => [nameKey(item.dataset.playerName), item]));
       const next = data.players.map((player) => {
         const item = current.get(nameKey(player.nickname)) || rosterItem(player, setMark);
-        rosterUpdates.get(item)(player, twilight, data.party.is_over, playerMarks[nameKey(player.nickname)]);
+        rosterUpdates.get(item)(player, twilight, data.party.is_over, playerMarks[nameKey(player.nickname)], allowed);
         return item;
       });
       reconcileChildren(players, next);

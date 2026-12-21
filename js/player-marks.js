@@ -14,6 +14,28 @@ const roleFactions = {
 };
 export const playerFaction = (role, mark) => Object.hasOwn(roleFactions, role) ? roleFactions[role] :
   Object.hasOwn(marks, mark) ? mark : "";
+
+export function availableMarks(party, players = []) {
+  if (Array.isArray(party?.mark_options)) return party.mark_options.filter((key) => Object.hasOwn(marks, key));
+  // Full snapshots from older APIs still describe the starting roles.
+  if (typeof party?.constructor !== "boolean") return Object.keys(marks);
+  const announced = Object.entries(party.announced_roles || {}).filter(([, count]) => count > 0);
+  let allowed;
+  if (announced.length) {
+    allowed = new Set(announced.map(([role]) => roleFactions[role]).filter(Boolean));
+    if (!party.complete || announced.reduce((sum, [, count]) => sum + count, 0) < players.length) allowed.add("citizen");
+    if (announced.some(([role]) => !Object.hasOwn(roleFactions, role))) allowed = new Set(Object.keys(marks));
+  } else if (party.constructor || !["ul1", "ul2", "ul3", "ul4", "ul5"].includes(party.street_code)) {
+    allowed = new Set(Object.keys(marks));
+  } else {
+    allowed = new Set(["citizen", "mafia"]);
+    if (party.street_code === "ul5") allowed.add("yakuza");
+    if (["ul2", "ul3"].includes(party.street_code) &&
+        (!party.complete || players.length >= (party.street_code === "ul2" ? 12 : 9))) allowed.add("maniac");
+  }
+  for (const player of players) if (roleFactions[player.role]) allowed.add(roleFactions[player.role]);
+  return [...allowed];
+}
 const roleShort = {
   citizen: "Мир", child: "Дит", mafia: "Маф", boss: "Босс", commissioner: "Ком",
   sergeant: "Серж", doctor: "Врач", maniac: "Ман", hooligan: "Хул", lawyer: "Адв",
@@ -71,6 +93,7 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
   wrapper.append(control, menu);
 
   const options = new Map();
+  let available = new Set(Object.keys(marks));
   for (const [value, label] of [...Object.entries(marks).map(([key, [, text]]) => [key, text]), ["", "Снять метку"]]) {
     const option = node("button", label);
     option.type = "button";
@@ -78,6 +101,7 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
     option.setAttribute("role", "menuitemradio");
     option.tabIndex = -1;
     option.addEventListener("click", () => {
+      if (value && !available.has(value)) return;
       menu.hidePopover();
       control.focus({ preventScroll: true });
       onChange(value);
@@ -87,13 +111,17 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
     options.set(value, option);
   }
   function display(value) {
-    mark = Object.hasOwn(marks, value) ? value : "";
+    mark = available.has(value) ? value : "";
     if (!triggerContent) summary.textContent = roleShort[revealedRole] || marks[mark]?.[0] || "?";
     control.dataset.mark = mark;
     control.dataset.faction = playerFaction(revealedRole, mark);
     control.title = [playerRoles[revealedRole] ? `Роль: ${playerRoles[revealedRole]}` : "Роль неизвестна",
       mark ? `Ваша метка: ${marks[mark][1]}` : "Без метки", "Изменить метку"].join(" · ");
-    for (const [key, option] of options) option.setAttribute("aria-checked", String(mark === key));
+    for (const [key, option] of options) {
+      option.hidden = Boolean(key && !available.has(key));
+      option.setAttribute("aria-checked", String(mark === key));
+    }
+    if (menu.matches(":popover-open") && document.activeElement?.hidden) options.get(mark).focus();
     onDisplay(mark);
   }
 
@@ -138,7 +166,7 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
     }
   });
   menu.addEventListener("keydown", (event) => {
-    const buttons = [...options.values()];
+    const buttons = [...options.values()].filter((option) => !option.hidden);
     const index = buttons.indexOf(document.activeElement);
     if (event.key === "Escape" || event.key === "Tab") {
       if (event.key === "Escape") event.preventDefault();
@@ -162,7 +190,8 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
   return {
     element: wrapper,
     trigger: control,
-    update(name, role, value) {
+    update(name, role, value, allowed = Object.keys(marks)) {
+      available = new Set(allowed);
       revealedRole = role;
       setName(name);
       display(value);

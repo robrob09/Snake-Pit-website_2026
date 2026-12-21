@@ -376,7 +376,8 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     }));
     expect(geometry.overflow).toBe("visible");
     expect(geometry.content).toBeLessThanOrEqual(geometry.height + 1);
-    expect(geometry.first).toBe(geometry.second);
+    if (viewport.width > 350) expect(geometry.first).toBe(geometry.second);
+    else expect(geometry.first).toBeLessThan(geometry.second);
     expect(geometry.feed).toBeGreaterThan(geometry.bottom);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     if (viewport.width <= 500) {
@@ -411,6 +412,10 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     await expect(cards.nth(4).locator(".party-roster__freeze")).toHaveText("Возможен мороз");
 
     const mark = markControl(page, "Игрок 0");
+    const cardBox = await cards.first().boundingBox();
+    const markBox = await mark.boundingBox();
+    expect(markBox.x - cardBox.x).toBeLessThanOrEqual(2);
+    expect(markBox.height).toBeGreaterThanOrEqual(cardBox.height - 2);
     await expect(mark).toHaveText("?");
     await mark.press("ArrowDown");
     const menu = mark.locator("..").getByRole("menu");
@@ -453,6 +458,37 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     await expect(cards.nth(0).locator(".party-roster__personal-mark")).toBeHidden();
   });
 }
+
+test("the mark menu follows the public role composition in both tools", async ({ page }) => {
+  let allowed = ["citizen", "mafia"];
+  await page.route("**/api/v1/overview*", (route) => {
+    const data = result(new URL(route.request().url()));
+    data.calc.party.mark_options = allowed;
+    return route.fulfill({ json: data, headers: cors });
+  });
+  await page.route("**/api/v1/parties/101/log*", (route) => {
+    const after = Number(new URL(route.request().url()).searchParams.get("after"));
+    return route.fulfill({ headers: cors, json: {
+      status: "ready", party: { ...parties[1], is_over: false, complete: true, mark_options: allowed },
+      players: [{ nickname: "Анна", hp: 17, status: "alive", freeze: "unknown" }],
+      count: 1, revision: "f".repeat(64), reset: false,
+      messages: [{ clock: "14:20", kind: "start", text: "Игра началась!" }].slice(after),
+    } });
+  });
+  for (const path of ["party.html", "calculator.html"]) {
+    await page.goto(`/${path}?party=101`);
+    const control = markControl(page, "Анна");
+    await control.click();
+    const menu = control.locator("..").getByRole("menu");
+    await expect(menu.getByRole("menuitemradio")).toHaveCount(3);
+    await expect(menu.getByRole("menuitemradio", { name: "Точный маньяк" })).toHaveCount(0);
+    allowed = ["citizen", "mafia", "yakuza"];
+    await expect(menu.getByRole("menuitemradio", { name: "Точно якудза" })).toBeVisible();
+    await menu.getByRole("menuitemradio", { name: "Точно якудза" }).click();
+    allowed = ["citizen", "mafia"];
+    await expect(control).toHaveAttribute("data-mark", "");
+  }
+});
 
 test("the live log and calculator share removable marks without mixing parties", async ({ page }) => {
   await mockOverview(page);
