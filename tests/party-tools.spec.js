@@ -1214,7 +1214,7 @@ test("fallback snapshot preserves first departure, pending jail and active frost
     },
   } }));
   await page.goto("/party.html");
-  await expect(page.locator("[data-live-players] li small")).toHaveText(["Погиб", "Ожидает посадки", "В игре"]);
+  await expect(page.locator("[data-live-players] li small")).toHaveText(["Ожидает посадки", "В игре", "Погиб"]);
   await expect(page.getByText("Возможен мороз", { exact: true })).toBeVisible();
 });
 
