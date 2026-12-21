@@ -77,7 +77,15 @@ async function run() {
     await check(page.getByRole("navigation", { name: "Инструменты партии" })).toHaveCount(0);
     await page.locator(".tools-back").click();
     await page.getByRole("link", { name: "Калькулятор Сумрака" }).click();
-    await check(page.getByRole("table", { name: "Дневные жизни" })).toBeVisible();
+    const table = page.getByRole("table", { name: "Жизни игроков" });
+    await check(table).toBeVisible();
+    await check(table.getByRole("columnheader")).toHaveText(["Игрок", "Жизни"]);
+    const player = table.getByRole("button", { name: /^Метка игрока/ }).first();
+    await player.click();
+    const markMenu = player.locator("..").getByRole("menu");
+    await check(markMenu.getByRole("menuitemradio", { name: "Точный мир" })).toBeVisible();
+    await markMenu.getByRole("menuitemradio", { name: "Точный мир" }).press("Escape");
+    await check(markMenu).toBeHidden();
     await check(page.getByRole("link", { name: "№ 4720586" })).toBeVisible();
     expect(errors).toEqual([]);
     console.log("Published freeze correction and calculator for party 4720586 OK.");
