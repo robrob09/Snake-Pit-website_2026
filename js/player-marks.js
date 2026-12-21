@@ -50,13 +50,13 @@ window.addEventListener("resize", () => fitOpenMenu?.());
 document.addEventListener("scroll", () => fitOpenMenu?.(), { capture: true, passive: true });
 window.visualViewport?.addEventListener("resize", () => fitOpenMenu?.());
 
-export function createMarkControl(nickname, revealedRole, mark, onChange, onDisplay) {
+export function createMarkControl(nickname, revealedRole, mark, onChange, onDisplay, { triggerContent } = {}) {
   const control = node("button");
   control.type = "button";
-  control.className = "party-roster__mark";
+  control.className = triggerContent ? "party-calc-player" : "party-roster__mark";
   control.setAttribute("aria-haspopup", "menu");
   control.setAttribute("aria-expanded", "false");
-  const summary = node("span");
+  const summary = triggerContent || node("span");
   control.append(summary);
 
   const menu = node("div");
@@ -88,7 +88,7 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
   }
   function display(value) {
     mark = Object.hasOwn(marks, value) ? value : "";
-    summary.textContent = roleShort[revealedRole] || marks[mark]?.[0] || "?";
+    if (!triggerContent) summary.textContent = roleShort[revealedRole] || marks[mark]?.[0] || "?";
     control.dataset.mark = mark;
     control.dataset.faction = playerFaction(revealedRole, mark);
     control.title = [playerRoles[revealedRole] ? `Роль: ${playerRoles[revealedRole]}` : "Роль неизвестна",
@@ -116,7 +116,8 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
     const openAbove = below < height && above > below;
     const visibleHeight = Math.min(height, openAbove ? above : below);
     menu.style.maxHeight = `${visibleHeight}px`;
-    menu.style.left = `${Math.max(left + 8, Math.min(bounds.right - menu.offsetWidth, right - menu.offsetWidth - 8))}px`;
+    const preferredLeft = triggerContent ? bounds.left : bounds.right - menu.offsetWidth;
+    menu.style.left = `${Math.max(left + 8, Math.min(preferredLeft, right - menu.offsetWidth - 8))}px`;
     menu.style.top = `${openAbove ? bounds.top - 6 - visibleHeight : bounds.bottom + 6}px`;
   }
 
@@ -160,6 +161,7 @@ export function createMarkControl(nickname, revealedRole, mark, onChange, onDisp
   display(mark);
   return {
     element: wrapper,
+    trigger: control,
     update(name, role, value) {
       revealedRole = role;
       setName(name);

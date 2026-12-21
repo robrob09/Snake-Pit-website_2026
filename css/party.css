@@ -238,45 +238,72 @@
   font-size: 0.88rem;
 }
 
-.party-table-wrap {
-  overflow-x: auto;
-}
-
-.party-table th {
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
 .party-table {
-  width: 100%;
-  border-collapse: collapse;
+  --calc-row-bg: #142331;
+  --calc-row-alt: #182837;
+  --calc-head-bg: #203141;
+  width: min(100%, 36rem);
+  table-layout: fixed;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--calc-row-bg);
   text-align: left;
-  font-size: 0.9rem;
+  font-size: 0.84rem;
+}
+
+[data-theme="light"] .party-table {
+  --calc-row-bg: #fff;
+  --calc-row-alt: #f7faff;
+  --calc-head-bg: #edf2f7;
 }
 
 .party-table caption {
-  margin-bottom: 12px;
-  color: var(--heading);
+  margin-bottom: 7px;
+  color: var(--muted);
   text-align: left;
-  font-size: 1.15rem;
-  font-weight: 720;
+  font-size: 0.8rem;
 }
 
 .party-table :is(td, th) {
-  padding: 9px 8px;
   border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
 }
 
-.party-table :is(td, th):first-child {
-  padding-left: 0;
+.party-table th {
+  padding: 6px 9px;
+  background: var(--calc-head-bg);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.party-table th:first-child { border-top-left-radius: 8px; }
+.party-table th:last-child { border-top-right-radius: 8px; }
+
+.party-table tbody tr {
+  --calc-background: var(--calc-row-bg);
+  background: var(--calc-background);
+  cursor: pointer;
+}
+
+.party-table tbody tr:nth-child(even) {
+  --calc-background: var(--calc-row-alt);
+}
+
+.party-table tbody tr[data-faction="citizen"] { --calc-tint: #4c93ed; }
+.party-table tbody tr[data-faction="mafia"] { --calc-tint: #e16a78; }
+.party-table tbody tr[data-faction="maniac"] { --calc-tint: #a879dc; }
+.party-table tbody tr[data-faction="yakuza"] { --calc-tint: #d9b346; }
+.party-table tbody tr[data-faction]:not([data-faction=""]) {
+  background: color-mix(in srgb, var(--calc-tint) 20%, var(--calc-background));
 }
 
 .party-table :is(td, th):last-child {
-  padding-right: 0;
-}
-
-.party-table :is(td, th):nth-child(3) {
+  width: 5rem;
+  padding-inline: 5px;
+  border-left: 1px solid var(--border);
+  text-align: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -285,35 +312,64 @@
   border-bottom: 0;
 }
 
-.party-hp {
-  font-variant-numeric: tabular-nums;
+.party-table tbody tr:last-child > :first-child { border-bottom-left-radius: 8px; }
+.party-table tbody tr:last-child > :last-child { border-bottom-right-radius: 8px; }
+
+.party-calc-player {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
-.party-calc-role {
-  display: flex;
+.party-calc-player:hover,
+.party-calc-player[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--party-accent) 9%, transparent);
+}
+
+.party-calc-player:focus-visible {
+  outline: 2px solid var(--party-accent);
+  outline-offset: -2px;
+}
+
+.party-calc-player__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 8px;
 }
 
+.party-calc-player__content:has(.party-calc-role__info:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) min(62%, var(--calc-role-width, 12rem));
+}
+
+.party-calc-player__name,
 .party-calc-role__info {
-  color: var(--muted);
-  font-size: 0.76rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.party-hp,
 .party-freeze-status,
 .party-freeze-group h3 {
   font-weight: 700;
 }
 
-.party-player--departed > :first-child {
+.party-table :is(.party-player--departed, .party-player--pending) {
+  font-size: 0.95em;
+  font-weight: 700;
   font-style: italic;
 }
 
-.party-player--pending .party-hp {
-  color: var(--timeout-accent);
-  font-style: italic;
+.party-table .party-player--pending .party-hp {
+  font-weight: 700;
 }
 
 .party-result:not(:empty) {
@@ -813,20 +869,18 @@
     margin-top: 14px;
   }
 
-  .party-table,
-  .party-table th {
-    font-size: 0.81rem;
-  }
-
-  .party-table :is(td, th) {
-    padding-inline: 5px;
-  }
-
-  .party-table :is(td, th):nth-child(2) {
-    width: 25%;
-  }
-
   .party-table :is(td, th):last-child {
-    width: 28%;
+    width: 3.8rem;
+  }
+
+  .party-calc-player {
+    padding-inline: 6px;
+  }
+
+  .party-calc-player__name,
+  .party-calc-role__info {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

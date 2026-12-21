@@ -2,7 +2,7 @@ import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
 import { setupPlayerFilter } from "./player-filter.js";
 import { nameKey } from "./nicknames.js";
-import { changeMark, createMarkControl, marks, markStorageKey, readMarks, reconcileChildren } from "./player-marks.js";
+import { changeMark, createMarkControl, marks, markStorageKey, playerFaction, readMarks, reconcileChildren } from "./player-marks.js";
 import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
 import {
   apiBase, isTwilight, moscowDate, node, playerRoles, playerStatuses, renderPartyContext, showText,
@@ -40,40 +40,74 @@ function turnLabel(turn, upcoming) {
 
 const calcMarkCache = new Map();
 const calcRowUpdates = new WeakMap();
+const calcStatusMarks = { jailed: "#", dead: "⚰️", timeout: "🕒", left: "—" };
+const calcStatusLabels = { jailed: "Посажен", dead: "Убит", timeout: "Тайм-аут", left: "Вышел из партии" };
+const calcRoleNames = { ...playerRoles, child: "ВДБ", citizen: "Честный" };
 
 function calcMarks(partyId) {
   if (!calcMarkCache.has(partyId)) calcMarkCache.set(partyId, readMarks(partyId));
   return calcMarkCache.get(partyId);
 }
 
+function measureCalcRoles(table) {
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) return;
+  let width = 0;
+  for (const label of table.querySelectorAll(".party-calc-role__info:not([hidden])")) {
+    const style = getComputedStyle(label);
+    measure.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    width = Math.max(width, measure.measureText(label.textContent).width);
+  }
+  table.style.setProperty("--calc-role-width", `${Math.ceil(width) + 1}px`);
+}
+
 function calcRow(player, partyId) {
   const row = node("tr");
   let currentPlayer = player;
-  const name = row.insertCell();
-  const roleCell = row.insertCell();
+  const playerCell = row.insertCell();
+  const name = node("span");
+  name.className = "party-calc-player__name";
   const roleInfo = node("span");
   roleInfo.className = "party-calc-role__info";
+  const content = node("span");
+  content.className = "party-calc-player__content";
+  content.append(name, roleInfo);
   const control = createMarkControl(player.name, player.role, "", (value) => {
     const updated = changeMark(partyId, nameKey(currentPlayer.name), value, calcMarks(partyId));
     calcMarkCache.set(partyId, updated);
+    queueMicrotask(() => {
+      const table = row.closest("table");
+      if (table) measureCalcRoles(table);
+    });
   }, (value) => {
-    roleInfo.textContent = [playerRoles[currentPlayer.role], value ? `Метка: ${marks[value][0]}` : ""].filter(Boolean).join(" · ");
-  });
-  const roleBox = node("div");
-  roleBox.className = "party-calc-role";
-  roleBox.append(control.element, roleInfo);
-  roleCell.append(roleBox);
+    const departed = Object.hasOwn(calcStatusMarks, currentPlayer.status);
+    const revealed = calcRoleNames[currentPlayer.role] || (departed ? "Не раскрыта" : "");
+    showText(roleInfo, [revealed, value ? `Метка: ${marks[value][0]}` : ""].filter(Boolean).join(" · "));
+    roleInfo.title = roleInfo.textContent;
+    row.dataset.faction = playerFaction(departed ? currentPlayer.role : "", value);
+  }, { triggerContent: content });
+  playerCell.append(control.element);
   const hp = row.insertCell();
   hp.className = "party-hp";
-  const status = row.insertCell();
+  hp.addEventListener("click", () => control.trigger.click());
+  row.addEventListener("contextmenu", (event) => {
+    if (event.target.closest(".party-mark-menu")) return;
+    event.preventDefault();
+    if (control.trigger.getAttribute("aria-expanded") !== "true") control.trigger.click();
+  });
   calcRowUpdates.set(row, (next, mark) => {
     currentPlayer = next;
     row.dataset.playerName = next.name;
-    row.className = next.status === "pending_jail" ? "party-player--pending" :
-      next.status !== "alive" ? "party-player--departed" : "";
+    row.dataset.status = next.status;
+    const departed = Object.hasOwn(calcStatusMarks, next.status);
+    row.className = departed ? "party-player--departed" : next.hp === 0 || next.status === "pending_jail" ? "party-player--pending" : "";
     name.textContent = next.name;
-    hp.textContent = next.hp ?? "—";
-    status.textContent = playerStatuses[next.status] || "—";
+    name.title = next.name;
+    hp.textContent = departed ? calcStatusMarks[next.status] : next.hp ?? "—";
+    const description = calcStatusLabels[next.status] || (next.status === "pending_jail" ? playerStatuses[next.status] : "");
+    hp.title = [description, next.hp == null ? "" : `Дневные жизни: ${next.hp}`].filter(Boolean).join(" · ");
+    if (description) hp.setAttribute("aria-label", departed ? description : `${hp.textContent} · ${description}`);
+    else hp.removeAttribute("aria-label");
     control.update(next.name, next.role, mark);
   });
   return row;
@@ -88,9 +122,10 @@ function renderCalc(container, data, partyId) {
   if (!table) {
     table = node("table");
     table.className = "party-table";
-    table.createCaption().textContent = "Жизни игроков";
+    table.setAttribute("aria-label", "Жизни игроков");
+    table.createCaption().textContent = "Нажмите на игрока, чтобы изменить метку.";
     const heading = table.createTHead().insertRow();
-    for (const label of ["Игрок", "Роль", "Жизни", "Статус"]) {
+    for (const label of ["Игрок", "Жизни"]) {
       const header = node("th", label);
       header.scope = "col";
       heading.append(header);
@@ -106,6 +141,7 @@ function renderCalc(container, data, partyId) {
     return row;
   });
   reconcileChildren(body, next);
+  measureCalcRoles(table);
   let note = container.querySelector(":scope > .party-status");
   if (data.unmatched_damage) {
     if (!note) {

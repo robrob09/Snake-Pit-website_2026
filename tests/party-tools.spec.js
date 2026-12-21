@@ -470,7 +470,7 @@ test("the live log and calculator share removable marks without mixing parties",
   await chooseMark(markControl(page, "Анна"), "maniac");
   await page.goto("/calculator.html?party=101");
   let mark = markControl(page, "Анна");
-  await expect(mark).toHaveText("Ман");
+  await expect(mark).toContainText("Метка: Ман");
   await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
   await chooseMark(mark, "citizen");
   await page.goto("/party.html?party=102");
@@ -482,7 +482,7 @@ test("the live log and calculator share removable marks without mixing parties",
   await expect(mark).toHaveText("Мир");
   await chooseMark(mark, "");
   await page.goto("/calculator.html?party=101");
-  await expect(markControl(page, "Анна")).toHaveText("?");
+  await expect(markControl(page, "Анна")).toHaveText("Анна");
 });
 
 test("calculator keeps a focused mark control while lives update", async ({ page }) => {
@@ -498,6 +498,48 @@ test("calculator keeps a focused mark control while lives update", async ({ page
   await expect(mark).toHaveAttribute("data-original-control", "yes");
   await chooseMark(mark, "maniac");
   await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
+});
+
+test("calculator uses the desktop two-column table, departure symbols and full-row role colors", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const players = [
+    { name: "Живой игрок", role: "", hp: 17, status: "alive" },
+    { name: "Длинный ник в ожидании посадки", role: "", hp: 0, status: "pending_jail" },
+    { name: "Мафия", role: "mafia", hp: null, status: "jailed" },
+    { name: "Врач", role: "doctor", hp: null, status: "dead" },
+    { name: "Маньяк", role: "maniac", hp: null, status: "timeout" },
+    { name: "Ниндзя", role: "ninja", hp: null, status: "left" },
+    { name: "Неизвестный", role: "", hp: null, status: "timeout" },
+  ];
+  await page.route("**/api/v1/overview*", (route) => {
+    const data = result(new URL(route.request().url()));
+    data.calc.data.players = players;
+    return route.fulfill({ json: data, headers: cors });
+  });
+  await page.goto("/calculator.html?party=101");
+  const table = page.getByRole("table", { name: "Жизни игроков" });
+  await expect(table.getByRole("columnheader")).toHaveText(["Игрок", "Жизни"]);
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(players.length);
+  await expect(rows.locator(".party-hp")).toHaveText(["17", "0", "#", "⚰️", "🕒", "—", "🕒"]);
+  for (const [index, faction] of [[2, "mafia"], [3, "citizen"], [4, "maniac"], [5, "yakuza"]]) {
+    await expect(rows.nth(index)).toHaveAttribute("data-faction", faction);
+  }
+  await expect(rows.nth(6)).toContainText("Не раскрыта");
+  const styles = await rows.evaluateAll((elements) => elements.map((row) => ({
+    font: getComputedStyle(row).fontStyle, background: getComputedStyle(row).backgroundColor, cells: row.cells.length,
+  })));
+  expect(styles.every(({ cells }) => cells === 2)).toBe(true);
+  expect(styles[0].font).toBe("normal");
+  expect(styles.slice(1).every(({ font }) => font === "italic")).toBe(true);
+  expect(new Set(styles.slice(2, 6).map(({ background }) => background)).size).toBe(4);
+  await rows.first().locator(".party-hp").click();
+  const menu = rows.first().getByRole("menu");
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitemradio", { name: "Точно якудза" }).click();
+  await expect(rows.first()).toHaveAttribute("data-faction", "yakuza");
+  await expect(rows.first()).toContainText("Метка: Як");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test("marks from two open tabs merge and update the other tab", async ({ page, context }) => {
@@ -958,7 +1000,9 @@ for (const width of [320, 390, 1280]) {
     await openTool(page, "Калькулятор Сумрака");
     await expect(page.getByRole("row")).toHaveCount(3);
     await expect(page.getByRole("row", { name: /Лёд/ })).toContainText("18");
-    await expect(page.getByRole("row", { name: /Тихий Лис/ })).toContainText("Ожидает посадки");
+    const pending = page.getByRole("row", { name: /Тихий Лис/ }).locator(".party-hp");
+    await expect(pending).toHaveText("0");
+    await expect(pending).toHaveAttribute("aria-label", "0 · Ожидает посадки");
     state.hp = 11;
     await page.clock.fastForward(700);
     await expect(page.getByRole("row", { name: /Лёд/ })).toContainText("11");
@@ -974,7 +1018,9 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator(".party-freeze-group:visible")).toHaveCount(3);
     await openTool(page, "Калькулятор Сумрака");
     await expect(page.getByRole("row")).toHaveCount(7);
-    await expect(page.getByRole("row", { name: /Вера/ })).toContainText("Тайм-аут");
+    const timeout = page.getByRole("row", { name: /Вера/ }).locator(".party-hp");
+    await expect(timeout).toHaveText("🕒");
+    await expect(timeout).toHaveAttribute("aria-label", "Тайм-аут");
     const heading = page.getByRole("columnheader", { name: "Жизни" });
     expect(await heading.evaluate((el) => el.offsetHeight < 2 * parseFloat(getComputedStyle(el).lineHeight) + 10)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
