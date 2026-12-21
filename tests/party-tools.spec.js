@@ -345,6 +345,15 @@ test("the live roster syncs lives, departures and frost while keeping log contro
 for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
   test(`compact roster and personal marks survive updates at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: viewport.width === 320 ? "reduce" : "no-preference" });
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate;
+      window.rosterMoves = [];
+      Element.prototype.animate = function (frames, options) {
+        if (this.matches("[data-live-players] > li")) window.rosterMoves.push({ name: this.dataset.playerName, duration: options.duration });
+        return animate.call(this, frames, options);
+      };
+    });
     await mockOverview(page);
     let revealed = false;
     await page.route("**/api/v1/parties/101/log*", (route) => {
@@ -366,6 +375,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     await page.goto("/party.html?party=101");
     const roster = page.locator("[data-live-players]");
     const cards = roster.locator(":scope > li");
+    const cardFor = (index) => roster.locator(`[data-player-name="Игрок ${index}"]`);
     await expect(cards).toHaveCount(22);
     await settle(page);
     const geometry = await roster.evaluate((el) => ({
@@ -381,7 +391,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     expect(geometry.feed).toBeGreaterThan(geometry.bottom);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     if (viewport.width <= 500) {
-      const longName = cards.nth(12).locator(".party-roster__details > strong");
+      const longName = roster.locator('[data-player-name="Сын незнакомой Ирэн женщи"] .party-roster__details > strong');
       await expect(longName).toHaveText("Сын незнакомой Ирэн женщи");
       const textBox = await longName.evaluate((element) => ({
         wraps: getComputedStyle(element).whiteSpace === "normal",
@@ -403,13 +413,16 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     });
     expect(focus.visible).toBe(true);
     expect(focus.fits).toBe(true);
-    await expect(cards.nth(3)).toHaveAttribute("data-unique-freeze", "");
-    const colors = await cards.evaluateAll((elements) => elements.slice(0, 5).map((el) => getComputedStyle(el).backgroundColor));
+    await expect(cardFor(3)).toHaveAttribute("data-unique-freeze", "");
+    const colors = await roster.evaluate((element) => [0, 1, 2, 3, 4].map((index) =>
+      getComputedStyle(element.querySelector(`[data-player-name="Игрок ${index}"]`)).backgroundColor));
     expect(colors[0]).toBe(colors[3]);
     expect(colors[0]).toBe(colors[4]);
     expect(colors[1]).toBe(colors[2]);
     expect(colors[0]).not.toBe(colors[1]);
-    await expect(cards.nth(4).locator(".party-roster__freeze")).toHaveText("Возможен мороз");
+    await expect(cardFor(4).locator(".party-roster__freeze")).toHaveText("Возможен мороз");
+    await expect(cards.nth(20)).toHaveAttribute("data-player-name", "Игрок 1");
+    await expect(cards.last()).toHaveAttribute("data-player-name", "Игрок 2");
 
     const mark = markControl(page, "Игрок 0");
     const cardBox = await cards.first().boundingBox();
@@ -429,14 +442,15 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     await expect(mark).toBeFocused();
     await expect(menu).toBeHidden();
     await chooseMark(mark, "mafia");
-    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
-    await expect(cards.nth(0)).toHaveAttribute("data-faction", "mafia");
+    await expect(cardFor(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
+    await expect(cardFor(0)).toHaveAttribute("data-faction", "mafia");
     for (const [index, faction] of [[5, "citizen"], [6, "maniac"], [7, "yakuza"]]) {
       await chooseMark(markControl(page, `Игрок ${index}`), faction);
-      await expect(cards.nth(index)).toHaveAttribute("data-faction", faction);
+      await expect(cardFor(index)).toHaveAttribute("data-faction", faction);
     }
     await page.waitForTimeout(180);
-    const factionColors = await cards.evaluateAll((elements) => [0,5,6,7].map((i) => getComputedStyle(elements[i]).backgroundColor));
+    const factionColors = await roster.evaluate((element) => [0, 5, 6, 7].map((index) =>
+      getComputedStyle(element.querySelector(`[data-player-name="Игрок ${index}"]`)).backgroundColor));
     expect(new Set(factionColors).size).toBe(4);
     expect(factionColors).not.toContain(colors[0]);
     await page.reload();
@@ -444,18 +458,22 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     await mark.focus();
     await mark.evaluate((element) => { element.dataset.originalControl = "yes"; });
     revealed = true;
-    await expect(cards.nth(0)).toHaveAttribute("data-status", "dead");
+    await expect(cardFor(0)).toHaveAttribute("data-status", "dead");
+    await expect(cards.last()).toHaveAttribute("data-player-name", "Игрок 0");
+    const movements = await page.evaluate(() => window.rosterMoves);
+    if (viewport.width === 320) expect(movements).toEqual([]);
+    else expect(movements).toContainEqual({ name: "Игрок 0", duration: 180 });
     await expect(mark).toBeFocused();
     await expect(mark).toHaveAttribute("data-original-control", "yes");
-    await expect(cards.nth(0).locator(".party-roster__role")).toHaveText("Врач");
-    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
-    await expect(cards.nth(0)).toHaveAttribute("data-faction", "citizen");
+    await expect(cardFor(0).locator(".party-roster__role")).toHaveText("Врач");
+    await expect(cardFor(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
+    await expect(cardFor(0)).toHaveAttribute("data-faction", "citizen");
     await expect(mark).toHaveText("Врач");
     await chooseMark(mark, "");
-    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toBeHidden();
+    await expect(cardFor(0).locator(".party-roster__personal-mark")).toBeHidden();
     await expect(mark).toHaveText("Врач");
     await page.reload();
-    await expect(cards.nth(0).locator(".party-roster__personal-mark")).toBeHidden();
+    await expect(cardFor(0).locator(".party-roster__personal-mark")).toBeHidden();
   });
 }
 

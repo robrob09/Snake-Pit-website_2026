@@ -11,6 +11,7 @@ const statuses = {
 };
 
 const chatKinds = new Set(["chat", "private_chat"]);
+const activeStatuses = new Set(["alive", "pending_jail"]);
 const moveKinds = new Set([
   "vote", "day_hit", "freeze", "freeze_failed", "thaw", "night_hit", "attack",
   "check", "heal", "guard", "lawyer", "hooligan", "whisper", "death", "jail", "automatic_jail", "timeout", "exit",
@@ -71,6 +72,27 @@ function messageRow(message) {
 }
 
 const rosterUpdates = new WeakMap();
+const rosterMovements = new WeakMap();
+
+function reorderRoster(container, next, previousPositions) {
+  const focused = container.contains(document.activeElement) ? document.activeElement : null;
+  for (const card of container.children) rosterMovements.get(card)?.cancel();
+  reconcileChildren(container, next);
+  if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+  if (!previousPositions || matchMedia("(prefers-reduced-motion: reduce)").matches || container.querySelector(":popover-open")) return;
+  for (const card of next) {
+    const before = previousPositions.get(card);
+    if (!before || !card.getClientRects().length) continue;
+    const after = card.getBoundingClientRect();
+    const x = before.left - after.left;
+    const y = before.top - after.top;
+    if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
+    const animation = card.animate([
+      { transform: `translate(${x}px, ${y}px)` }, { transform: "none" },
+    ], { duration: 180, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+    rosterMovements.set(card, animation);
+  }
+}
 
 function rosterItem(player, setMark) {
   const item = node("li");
@@ -112,7 +134,7 @@ function rosterItem(player, setMark) {
     item.dataset.playerName = next.nickname;
     item.dataset.status = next.status;
     item.dataset.freeze = next.freeze;
-    const active = ["alive", "pending_jail"].includes(next.status);
+    const active = activeStatuses.has(next.status);
     item.toggleAttribute("data-unique-freeze", next.unique_freeze === true && next.freeze === "confirmed" && !finished && active);
     name.textContent = next.nickname;
     name.title = next.nickname;
@@ -232,12 +254,22 @@ export function createLiveLog(panel, onParty) {
       freezeOption.hidden = !hasBoss;
       unmatchedDamage = data.unmatched_damage;
       const current = new Map([...players.children].map((item) => [nameKey(item.dataset.playerName), item]));
-      const next = data.players.map((player) => {
+      const incoming = new Map(data.players.map((player) => [nameKey(player.nickname), player]));
+      const active = data.players.filter((player) => activeStatuses.has(player.status));
+      const departed = [...current].filter(([key, card]) => !activeStatuses.has(card.dataset.status) &&
+        incoming.has(key) && !activeStatuses.has(incoming.get(key).status)).map(([key]) => incoming.get(key));
+      const previouslyDeparted = new Set(departed.map((player) => nameKey(player.nickname)));
+      departed.push(...data.players.filter((player) => !activeStatuses.has(player.status) && !previouslyDeparted.has(nameKey(player.nickname))));
+      const ordered = [...active, ...departed];
+      const reordered = ordered.some((player, index) => players.children[index] !== current.get(nameKey(player.nickname)));
+      const previousPositions = reordered && current.size ? new Map([...current.values()].filter((card) => card.getClientRects().length)
+        .map((card) => [card, card.getBoundingClientRect()])) : null;
+      const next = ordered.map((player) => {
         const item = current.get(nameKey(player.nickname)) || rosterItem(player, setMark);
         rosterUpdates.get(item)(player, twilight, data.party.is_over, playerMarks[nameKey(player.nickname)], allowed);
         return item;
       });
-      reconcileChildren(players, next);
+      if (reordered || players.children.length !== next.length) reorderRoster(players, next, previousPositions);
       panel.filter.refresh();
       playerCount.textContent = `(${data.players.length})`;
       applyRosterOptions();
