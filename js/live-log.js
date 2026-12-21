@@ -1,7 +1,7 @@
 import { createLogSource } from "./live-log-source.js";
 import { disclosure, isTwilight, node, playerRoles, playerStatuses, showText } from "./tool-elements.js";
 import { nameKey } from "./nicknames.js";
-import { changeMark, createMarkControl, marks, markStorageKey, readMarks, reconcileChildren } from "./player-marks.js";
+import { changeMark, createMarkControl, marks, markStorageKey, playerFaction, readMarks, reconcileChildren } from "./player-marks.js";
 
 const statuses = {
   pending: "Открываем лог партии…",
@@ -96,9 +96,13 @@ function rosterItem(player, setMark) {
   markLabel.className = "party-roster__personal-mark";
   const badge = node("span");
   badge.className = "party-roster__freeze";
-  label.append(revealed, markLabel, badge);
+  const tags = node("div");
+  tags.className = "party-roster__tags";
+  tags.append(revealed, markLabel, badge);
+  label.append(tags);
   const role = createMarkControl(player.nickname, player.role, "",
     (value) => setMark(currentPlayer.nickname, value), (value) => {
+    item.dataset.faction = playerFaction(currentPlayer.role, value);
     markLabel.textContent = value ? `Метка: ${marks[value][0]}` : "";
     markLabel.hidden = !value;
   });

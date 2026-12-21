@@ -65,6 +65,19 @@ function mockOverview(page, state = {}) {
   }));
 }
 
+function markControl(page, name) {
+  return page.getByRole("button", { name: `Метка игрока ${name}` });
+}
+
+async function chooseMark(control, value) {
+  const labels = {
+    citizen: "Точный мир", mafia: "Точная мафия", maniac: "Точный маньяк",
+    yakuza: "Точно якудза", "": "Снять метку",
+  };
+  await control.click();
+  await control.locator("..").getByRole("menuitemradio", { name: labels[value] }).click();
+}
+
 test("lists the tools without opening or polling a party and links back from a separate HTML page", async ({ page }) => {
   const calls = [];
   const errors = [];
@@ -341,7 +354,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
         status: index === 1 ? "timeout" : index === 2 || revealed && index === 0 ? "dead" : "alive",
         role: revealed && index === 0 ? "doctor" : "",
         hp: 25 - index,
-        freeze: index === 3 ? "confirmed" : "unknown",
+        freeze: index === 3 ? "confirmed" : index === 4 ? "possible" : "unknown",
         unique_freeze: index === 3,
       }));
       const messages = [{ clock: "14:20", kind: "start", text: "Игра началась!" }];
@@ -390,15 +403,39 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     expect(focus.visible).toBe(true);
     expect(focus.fits).toBe(true);
     await expect(cards.nth(3)).toHaveAttribute("data-unique-freeze", "");
-    const colors = await cards.evaluateAll((elements) => elements.slice(0, 4).map((el) => getComputedStyle(el).backgroundColor));
-    expect(new Set(colors).size).toBe(4);
+    const colors = await cards.evaluateAll((elements) => elements.slice(0, 5).map((el) => getComputedStyle(el).backgroundColor));
+    expect(colors[0]).toBe(colors[3]);
+    expect(colors[0]).toBe(colors[4]);
+    expect(colors[1]).toBe(colors[2]);
+    expect(colors[0]).not.toBe(colors[1]);
+    await expect(cards.nth(4).locator(".party-roster__freeze")).toHaveText("Возможен мороз");
 
-    const mark = page.getByRole("combobox", { name: "Метка игрока Игрок 0" });
-    await expect(mark.locator("option:checked")).toHaveText("? ▾");
-    await mark.selectOption("mafia");
+    const mark = markControl(page, "Игрок 0");
+    await expect(mark).toHaveText("?");
+    await mark.press("ArrowDown");
+    const menu = mark.locator("..").getByRole("menu");
+    await expect(menu).toBeVisible();
+    const bounds = await menu.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+    await menu.getByRole("menuitemradio", { name: "Снять метку" }).press("Escape");
+    await expect(mark).toBeFocused();
+    await expect(menu).toBeHidden();
+    await chooseMark(mark, "mafia");
     await expect(cards.nth(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
+    await expect(cards.nth(0)).toHaveAttribute("data-faction", "mafia");
+    for (const [index, faction] of [[5, "citizen"], [6, "maniac"], [7, "yakuza"]]) {
+      await chooseMark(markControl(page, `Игрок ${index}`), faction);
+      await expect(cards.nth(index)).toHaveAttribute("data-faction", faction);
+    }
+    await page.waitForTimeout(180);
+    const factionColors = await cards.evaluateAll((elements) => [0,5,6,7].map((i) => getComputedStyle(elements[i]).backgroundColor));
+    expect(new Set(factionColors).size).toBe(4);
+    expect(factionColors).not.toContain(colors[0]);
     await page.reload();
-    await expect(page.getByRole("combobox", { name: "Метка игрока Игрок 0" }).locator("option:checked")).toHaveText("Маф ▾");
+    await expect(mark).toHaveText("Маф");
     await mark.focus();
     await mark.evaluate((element) => { element.dataset.originalControl = "yes"; });
     revealed = true;
@@ -407,10 +444,11 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     await expect(mark).toHaveAttribute("data-original-control", "yes");
     await expect(cards.nth(0).locator(".party-roster__role")).toHaveText("Врач");
     await expect(cards.nth(0).locator(".party-roster__personal-mark")).toHaveText("Метка: Маф");
-    await expect(mark.locator("option:checked")).toHaveText("Врач ▾");
-    await mark.selectOption("");
+    await expect(cards.nth(0)).toHaveAttribute("data-faction", "citizen");
+    await expect(mark).toHaveText("Врач");
+    await chooseMark(mark, "");
     await expect(cards.nth(0).locator(".party-roster__personal-mark")).toBeHidden();
-    await expect(mark.locator("option:checked")).toHaveText("Врач ▾");
+    await expect(mark).toHaveText("Врач");
     await page.reload();
     await expect(cards.nth(0).locator(".party-roster__personal-mark")).toBeHidden();
   });
@@ -429,36 +467,36 @@ test("the live log and calculator share removable marks without mixing parties",
     } });
   });
   await page.goto("/party.html?party=101");
-  await page.getByRole("combobox", { name: "Метка игрока Анна" }).selectOption("maniac");
+  await chooseMark(markControl(page, "Анна"), "maniac");
   await page.goto("/calculator.html?party=101");
-  let mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
-  await expect(mark.locator("option:checked")).toHaveText("Ман ▾");
+  let mark = markControl(page, "Анна");
+  await expect(mark).toHaveText("Ман");
   await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
-  await mark.selectOption("citizen");
+  await chooseMark(mark, "citizen");
   await page.goto("/party.html?party=102");
-  mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
-  await expect(mark.locator("option:checked")).toHaveText("? ▾");
-  await mark.selectOption("mafia");
+  mark = markControl(page, "Анна");
+  await expect(mark).toHaveText("?");
+  await chooseMark(mark, "mafia");
   await page.goto("/party.html?party=101");
-  mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
-  await expect(mark.locator("option:checked")).toHaveText("Мир ▾");
-  await mark.selectOption("");
+  mark = markControl(page, "Анна");
+  await expect(mark).toHaveText("Мир");
+  await chooseMark(mark, "");
   await page.goto("/calculator.html?party=101");
-  await expect(page.getByRole("combobox", { name: "Метка игрока Анна" }).locator("option:checked")).toHaveText("? ▾");
+  await expect(markControl(page, "Анна")).toHaveText("?");
 });
 
 test("calculator keeps a focused mark control while lives update", async ({ page }) => {
   const state = { hp: 17 };
   await mockOverview(page, state);
   await page.goto("/calculator.html?party=101");
-  const mark = page.getByRole("combobox", { name: "Метка игрока Анна" });
+  const mark = markControl(page, "Анна");
   await mark.focus();
   await mark.evaluate((element) => { element.dataset.originalControl = "yes"; });
   state.hp = 11;
   await expect(page.getByRole("row", { name: /Анна/ }).getByRole("cell", { name: "11" })).toBeVisible();
   await expect(mark).toBeFocused();
   await expect(mark).toHaveAttribute("data-original-control", "yes");
-  await mark.selectOption("maniac");
+  await chooseMark(mark, "maniac");
   await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
 });
 
@@ -476,17 +514,16 @@ test("marks from two open tabs merge and update the other tab", async ({ page, c
       } });
     });
     await tab.goto("/party.html?party=101");
-    await expect(tab.getByRole("combobox", { name: "Метка игрока Борис" })).toBeVisible();
+    await expect(markControl(tab, "Борис")).toBeVisible();
   }
-  const control = (tab, name) => tab.getByRole("combobox", { name: `Метка игрока ${name}` });
-  await control(page, "Анна").selectOption("mafia");
-  await expect(control(second, "Анна").locator("option:checked")).toHaveText("Маф ▾");
-  await control(second, "Борис").selectOption("maniac");
-  await expect(control(page, "Борис").locator("option:checked")).toHaveText("Ман ▾");
-  await control(page, "Анна").selectOption("");
-  await expect(control(second, "Анна").locator("option:checked")).toHaveText("? ▾");
+  await chooseMark(markControl(page, "Анна"), "mafia");
+  await expect(markControl(second, "Анна")).toHaveText("Маф");
+  await chooseMark(markControl(second, "Борис"), "maniac");
+  await expect(markControl(page, "Борис")).toHaveText("Ман");
+  await chooseMark(markControl(page, "Анна"), "");
+  await expect(markControl(second, "Анна")).toHaveText("?");
   await second.reload();
-  await expect(control(second, "Борис").locator("option:checked")).toHaveText("Ман ▾");
+  await expect(markControl(second, "Борис")).toHaveText("Ман");
   await second.close();
 });
 
@@ -1031,12 +1068,12 @@ test("the archived second turn can explain why there was no freeze", async ({ pa
   await expect(page.locator(".party-freeze-group")).toHaveCount(0);
 });
 
-for (const revision of [1, 2]) {
+for (const revision of [1, 2, 3]) {
   test(`a departed player who was the unique freeze stays highlighted with API revision ${revision}`, async ({ page }) => {
     await page.route("**/api/v1/overview*", (route) => {
       const data = result(new URL(route.request().url()), { catalogue: [] });
       const view = { ...freezeView("крейзи"), assessment: { role: "doctor", absence_possible: false },
-        confirmed: [], previous: [{ name: "крейзи", reason: "death" }], unique: revision === 2 };
+        confirmed: [], previous: [{ name: "крейзи", reason: "death" }], unique: revision >= 2 };
       data.freeze.party.is_over = true;
       data.freeze.data.revision = revision;
       data.freeze.data.turns.push({ id: "day:2", first: 2, last: 2, kind: "day", view });
