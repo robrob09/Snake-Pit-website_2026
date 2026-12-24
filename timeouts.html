@@ -200,21 +200,42 @@
       </header>
 
       <section id="player-timeouts" class="timeout-content" aria-label="История тайм-аутов">
-        <form class="party-id-form timeout-search" role="search" data-timeout-form>
-          <div class="timeout-search__header">
-            <label for="timeout-nicknames">Поиск по никам и псевдонимам</label>
-            <button class="text-action" type="button" data-timeout-clear hidden>Сбросить</button>
-          </div>
-          <div class="party-id-entry">
+        <form class="party-id-form timeout-search" role="search" data-timeout-form autocomplete="off">
+          <label for="timeout-nicknames">Кто вышел по тайм-ауту</label>
+          <div class="timeout-chips" data-search-chips></div>
+          <div class="party-id-entry timeout-entry">
             <input id="timeout-nicknames" name="nickname" autocomplete="off" maxlength="3240" enterkeyhint="search"
-              placeholder="Ник, псевдоним" aria-describedby="timeout-help" />
-            <button class="party-button" type="submit">Найти</button>
+              placeholder="Любой игрок" />
+            <button type="button" class="timeout-add" aria-label="Добавить ник к поиску" title="Добавить ещё один ник" data-search-add>+</button>
           </div>
-          <p id="timeout-help">Укажите один или несколько ников через запятую. Время московское.</p>
           <p class="party-status" data-timeout-error role="alert" hidden></p>
         </form>
 
-        <p class="timeout-streak" data-timeout-streak hidden></p>
+        <div class="timeout-options">
+          <button type="button" class="text-action" data-toggle-filters aria-expanded="false" aria-controls="my-names">
+            Дополнительные фильтры
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button class="text-action" type="button" data-timeout-clear hidden>Сбросить</button>
+        </div>
+        <form id="my-names" class="party-id-form" autocomplete="off" hidden>
+          <label class="timeout-participation">
+            <input type="checkbox" data-mine autocomplete="off" />
+            Только партии с моим участием
+          </label>
+          <div class="timeout-roster" hidden>
+            <label for="my-nickname">Под какими никами вы играли?</label>
+            <div class="timeout-chips" data-my-chips></div>
+            <div class="party-id-entry">
+              <input id="my-nickname" name="alias" autocomplete="off" placeholder="Ваш ник в партии" enterkeyhint="done" maxlength="3240" />
+              <button type="submit" class="party-button">Добавить</button>
+            </div>
+            <p class="timeout-note">Достаточно одного из ваших ников в составе. По тайм-ауту мог выйти любой игрок.</p>
+            <p class="timeout-note">Ники сохраняются в браузере. При включённом фильтре сайт отправляет их на сервер для поиска.</p>
+            <p class="party-status" role="alert" hidden></p>
+          </div>
+        </form>
+        <p class="timeout-row__gap" data-timeout-streak hidden></p>
         <ol class="timeout-list" aria-label="Тайм-ауты от новых к старым" data-timeout-list></ol>
         <p class="party-status" role="status" data-timeout-status>Загрузка тайм-аутов…</p>
         <div class="timeout-actions">

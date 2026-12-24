@@ -1,27 +1,56 @@
-import { nameKey, nicknames } from "./nicknames.js";
+import { setupFilters } from "./timeout-filters.js";
+import { nameKey } from "./nicknames.js";
 import { apiBase, node, partyLink, showText } from "./tool-elements.js";
 
-const dates = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow", dateStyle: "short" });
-const time = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", timeStyle: "short" });
-const fullDate = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", dateStyle: "long" });
 const plural = new Intl.PluralRules("ru-RU");
 const words = { one: "партия", few: "партии", many: "партий", other: "партии" };
 
-function dateLabel(date) {
-  return fullDate.format(date).replace(/\s+г\.$/u, "");
+// Monochrome street marks stay legible in both themes and on emoji keyboards.
+const streets = new Map([
+  ["улица крещения", "M10 2h4v5h6v4h-6v11h-4V11H4V7h6z"],
+  ["улица ожидания", "M6 2a4 4 0 0 0-5 5l5-5m12 0a4 4 0 0 1 5 5l-5-5M12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14m-1 1v7l5 3 1-2-4-2V7z"],
+  ["сумеречный переулок", "M2 4h19l2 1v5H12l-1 4H8l-2 6H1l3-10H1V6h1zm6 6-.6 2.5H10l.5-2.5z"],
+  ["улица правосудия", "M11 2h2v2h8v2h-1l4 9a5 5 0 0 1-10 0l4-9h-5v14h5v2H6v-2h5V6H6l4 9a5 5 0 0 1-10 0l4-9H3V4h8zm-6 6-3 7h6zm14 0-3 7h6z"],
+  ["улица восходящего солнца", "M12 0l3 4 5-1v5l4 4-4 3v6l-5-1-3 4-3-4-5 1v-6l-4-3 4-4V3l5 1zm0 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"],
+  ["vip-клуб", "M1 6l6 5 5-8 5 8 6-5-3 12H4zm3 14h16v2H4z"],
+]);
+
+function streetIcon(street) {
+  const shape = streets.get(street?.toLocaleLowerCase("ru"));
+  const icon = node("span");
+  if (shape) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", shape);
+    path.setAttribute("fill-rule", "evenodd");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.append(path);
+    icon.append(svg);
+  } else {
+    icon.textContent = "•";
+  }
+  icon.className = "timeout-street";
+  icon.setAttribute("role", "img");
+  icon.setAttribute("aria-label", street);
+  icon.tabIndex = 0;
+  const tooltip = node("span", street);
+  tooltip.className = "timeout-tooltip";
+  tooltip.setAttribute("aria-hidden", "true");
+  icon.append(tooltip);
+  icon.addEventListener("pointerleave", () => icon.classList.remove("dismissed"));
+  icon.addEventListener("blur", () => icon.classList.remove("dismissed"));
+  return icon;
 }
 
-function displayDate(value) {
-  const date = new Date(value);
-  const now = Date.now();
-  const day = dates.format(date);
-  const label = day === dates.format(now) ? "Сегодня" :
-    day === dates.format(now - 86400000) ? "Вчера" : dateLabel(date);
-  return `${label} · ${time.format(date)}`;
-}
-
-function gameCount(count, filtered) {
-  return `${count.toLocaleString("ru-RU")} ${words[plural.select(count)]} ${filtered ? "без тайм-аутов по этим никам" : "без тайм-аутов"}`;
+function setGap(element, count, filtered) {
+  element.hidden = !Number.isInteger(count);
+  element.replaceChildren();
+  if (count > 0) {
+    const caption = node("span");
+    const description = filtered ? "без тайм-аутов по этим никам" : "без тайм-аутов";
+    caption.append(node("b", count.toLocaleString("ru-RU")), ` ${words[plural.select(count)]} ${description}`);
+    element.append(caption);
+  }
 }
 
 function timeoutRow(item, filtered) {
@@ -30,44 +59,37 @@ function timeoutRow(item, filtered) {
   row.dataset.event = item.party_id;
   const entry = node("div");
   entry.className = "timeout-row__entry";
-  const location = node("span");
-  location.append(partyLink(item.party_id));
-  if (item.street) location.append(` · ${item.street}`);
-  const stamp = node("time", displayDate(item.occurred_at));
-  stamp.dateTime = item.occurred_at;
-  entry.append(location, stamp);
+  if (item.street) entry.append(streetIcon(item.street));
+  entry.append(partyLink(item.party_id));
   const players = node("ul");
   players.className = "timeout-row__players";
   const gap = node("div");
   gap.className = "timeout-row__gap";
-  row.append(entry, players, gap);
+  entry.append(players);
+  row.append(entry, gap);
   updateTimeoutRow(row, item, filtered);
   return row;
 }
 
 function updateTimeoutRow(row, group, filtered) {
   const players = row.querySelector(".timeout-row__players");
-  const names = [...group.players.values()].map(({ nickname, occurred_at }) => {
+  const names = [...group.players.values()].map(({ nickname }) => {
     const item = node("li");
     item.append(node("strong", nickname));
-    if (occurred_at !== group.occurred_at) {
-      const stamp = node("time", displayDate(occurred_at));
-      stamp.dateTime = occurred_at;
-      item.append(stamp);
-    }
     return item;
   });
   players.replaceChildren(...names);
-  showText(row.querySelector(".timeout-row__gap"),
-    Number.isInteger(group.parties_since_previous) ? gameCount(group.parties_since_previous, filtered) : "");
+  setGap(row.querySelector(".timeout-row__gap"), group.parties_since_previous, filtered);
 }
 
 const panel = document.querySelector("#player-timeouts");
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    panel.querySelectorAll(".timeout-street:is(:hover, :focus)").forEach((icon) => icon.classList.add("dismissed"));
+  }
+});
 const find = (selector) => panel.querySelector(selector);
-const form = find("[data-timeout-form]");
-const input = form.elements.nickname;
-const clear = find("[data-timeout-clear]");
-const validation = find("[data-timeout-error]");
+const input = find("#timeout-nicknames");
 const status = find("[data-timeout-status]");
 const coverage = find("[data-timeout-coverage]");
 const streak = find("[data-timeout-streak]");
@@ -76,6 +98,7 @@ const more = find("[data-timeout-more]");
 const latest = find("[data-timeout-latest]");
 const retry = find("[data-timeout-retry]");
 let names = [];
+let aliases = [];
 let cursor = null;
 let viewingArchive = false;
 let timer;
@@ -99,7 +122,7 @@ function renderPage(data, before) {
     throw new Error("Invalid timeout page");
   }
   const rows = [];
-  const key = before ? "" : JSON.stringify([dates.format(Date.now()), data.items]);
+  const key = before ? "" : JSON.stringify(data.items);
   if (before || key !== renderedKey) {
     if (!before) groups.clear();
     const updated = new Set();
@@ -139,16 +162,13 @@ function renderPage(data, before) {
       renderedKey = key;
       if (focused) rows.find((row) => row.dataset.event === focused)?.querySelector("a").focus({ preventScroll: true });
     }
-    showText(streak, Number.isInteger(data.parties_since_latest)
-      ? `После последнего выхода · ${gameCount(data.parties_since_latest, names.length > 0)}`
-      : "");
+    setGap(streak, data.items.length ? data.parties_since_latest : null, names.length > 0);
   }
-  const checked = data.archive_through && dateLabel(new Date(`${data.archive_through}T12:00:00+03:00`));
   const progress = data.sync_failed ? "Часть логов недоступна. Повторяем проверку." :
-    data.syncing ? "Сверяем архив партий…" : checked ? `Архив сверён по ${checked} года.` : "";
-  showText(coverage, `История за последний год. ${progress} Серии рассчитаны по обработанным логам.`);
+    data.syncing ? "Сверяем архив партий…" : "";
+  showText(coverage, ["Счётчик учитывает завершённые партии на всех улицах за последний год.", progress].filter(Boolean).join(" "));
   showText(status, list.children.length || data.syncing || data.sync_failed ? "" :
-    names.length ? "По этим никам тайм-ауты не найдены." : "Тайм-ауты пока не найдены.");
+    aliases.length ? "В партиях с вашим участием подходящих тайм-аутов не найдено." : names.length ? "По этим никам тайм-ауты не найдены." : "Тайм-ауты пока не найдены.");
   cursor = data.next_cursor;
   more.hidden = !cursor;
   latest.hidden = !viewingArchive;
@@ -171,7 +191,12 @@ async function load(before = null) {
     for (const name of names) query.append("nickname", name);
     if (before) query.set("before", before);
     const response = await fetch(`${apiBase}/api/v1/player-timeouts?${query}`, {
-      signal: active.controller.signal, cache: "no-store",
+      signal: active.controller.signal, cache: "no-store", credentials: "omit",
+      ...(aliases.length > 0 && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(aliases),
+      }),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
@@ -202,34 +227,12 @@ function restart() {
   groups.clear();
   list.replaceChildren();
   streak.hidden = more.hidden = latest.hidden = retry.hidden = coverage.hidden = true;
-  clear.hidden = !names.length;
   void load();
 }
 
-function clearError() {
-  input.removeAttribute("aria-invalid");
-  showText(validation, "");
-}
-
-input.addEventListener("input", clearError);
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const submitted = nicknames(input.value);
-  if (submitted.length > 20 || submitted.some((name) => [...name].length > 160)) {
-    input.setAttribute("aria-invalid", "true");
-    showText(validation, "Укажите до 20 ников длиной до 160 символов каждый.");
-    input.focus({ preventScroll: true });
-    return;
-  }
-  clearError();
+setupFilters(panel, (submitted, participants) => {
   names = submitted;
-  restart();
-});
-clear.addEventListener("click", () => {
-  input.value = "";
-  clearError();
-  input.focus({ preventScroll: true });
-  names = [];
+  aliases = participants;
   restart();
 });
 latest.addEventListener("click", () => {

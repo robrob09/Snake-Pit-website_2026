@@ -40,7 +40,7 @@ async function run() {
     const names = [...new Map(data.items.flatMap(({ players }) =>
       players.map(({ nickname }) => [normalizedName(nickname), nickname]))).values()].slice(0, 2);
     expect(names).toHaveLength(2);
-    const input = page.getByLabel("Поиск по никам и псевдонимам");
+    const input = page.getByLabel("Кто вышел по тайм-ауту");
     await input.fill(names.join(", "));
     const [filtered] = await Promise.all([
       page.waitForResponse((result) => {

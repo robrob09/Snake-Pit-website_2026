@@ -2,7 +2,7 @@ const { test, expect } = require("@playwright/test");
 const cors = { "Access-Control-Allow-Origin": "*" };
 const path = "**/api/v1/player-timeouts?**";
 const feed = (page) => page.getByRole("list", { name: "Тайм-ауты от новых к старым" });
-const search = (page) => page.getByLabel("Поиск по никам и псевдонимам");
+const search = (page) => page.getByLabel("Кто вышел по тайм-ауту");
 const more = (page) => page.getByRole("button", { name: "Показать ещё" });
 const retry = (page) => page.getByRole("button", { name: "Повторить запрос" });
 
@@ -62,7 +62,8 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(rows.first()).toContainText("Игрок 0");
     await expect(rows.first().getByRole("link")).toHaveAttribute("href", "https://www.mafiaonline.ru/log/400");
     await expect(feed(page).locator(".timeout-row__gap:visible")).toHaveCount(9);
-    await expect(page.getByText("После последнего выхода · 23 партии без тайм-аутов")).toBeVisible();
+    await expect(feed(page).locator(".timeout-row__gap").first()).toBeEmpty();
+    await expect(page.getByText("23 партии без тайм-аутов")).toBeVisible();
     expect(await feed(page).evaluate((list) => list.clientHeight === list.scrollHeight)).toBe(true);
     await expect(more(page)).not.toBeInViewport();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -168,8 +169,100 @@ for (const [code, body] of [[404, '{"detail":"Not Found"}'], [503, "error"], [20
   });
 }
 
-test("uses Moscow midnight and Russian plural forms, including zero and simultaneous departures", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-07-14T21:30:00Z"));
+test("keeps local aliases separate from searches, including refresh, reset and deletion", async ({ page }) => {
+  const requests = [];
+  await page.route(path, (route) => {
+    const request = route.request();
+    const participants = request.postDataJSON();
+    const query = new URL(request.url()).searchParams;
+    requests.push([participants, query.getAll("nickname")]);
+    return respond(route, [entry(1, participants ? "Сосед" : "Общая лента")], null, { parties_since_latest: 0 });
+  });
+  await page.goto("/timeouts.html");
+  await expect(feed(page)).toContainText("Общая лента");
+  await expect(page.locator("[data-timeout-streak]")).toBeEmpty();
+  await expect(page.locator("[data-timeout-streak]")).toBeVisible();
+  const mine = page.locator("[data-mine]");
+  const alias = page.locator("#my-nickname");
+  const toggle = page.getByRole("button", { name: "Дополнительные фильтры" });
+  await expect(mine).toBeHidden();
+  await toggle.click();
+  await mine.check();
+  await alias.fill("Лёд");
+  await expect(feed(page)).toContainText("Сосед");
+  expect(requests.at(-1)).toEqual([["Лёд"], []]);
+  await alias.press("Enter");
+  for (const name of ["ЛЁД", "Тихий Лис"]) {
+    await alias.fill(name);
+    await alias.press("Enter");
+  }
+  await expect(page.locator("[data-my-chips] button")).toHaveCount(2);
+  await expect.poll(() => requests.at(-1)).toEqual([["Лёд", "Тихий Лис"], []]);
+  await toggle.click();
+  await expect(mine).toBeHidden();
+  await search(page).fill("Сосед");
+  await search(page).press("Enter");
+  await expect.poll(() => requests.at(-1)).toEqual([["Лёд", "Тихий Лис"], ["Сосед"]]);
+  await toggle.click();
+  await page.getByRole("button", { name: "Сбросить" }).click();
+  await expect(feed(page)).toContainText("Общая лента");
+  await expect(mine).not.toBeChecked();
+  await mine.check();
+  await expect(feed(page)).toContainText("Сосед");
+  await page.reload();
+  await toggle.click();
+  await expect(mine).not.toBeChecked();
+  await expect(feed(page)).toContainText("Общая лента");
+  expect(requests.at(-1)).toEqual([null, []]);
+  await mine.check();
+  await expect(feed(page)).toContainText("Сосед");
+  await page.getByRole("button", { name: "Удалить ник Лёд" }).click();
+  await expect.poll(() => requests.at(-1)).toEqual([["Тихий Лис"], []]);
+});
+
+test("updates live and always centers gaps on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  const calls = [];
+  await pages(page, calls);
+  await page.goto("/timeouts.html");
+  await search(page).fill("Лис");
+  await page.locator("[data-search-add]").click();
+  await search(page).fill("Сова");
+  await search(page).press("Enter");
+  await expect.poll(() => calls.at(-1).getAll("nickname")).toEqual(["Лис", "Сова"]);
+  await page.getByRole("button", { name: "Удалить ник Сова" }).click();
+  await expect.poll(() => calls.at(-1).getAll("nickname")).toEqual(["Лис"]);
+  await expect(page.locator("[data-gap-style]")).toHaveCount(0);
+  await page.locator("[data-toggle-filters]").click();
+  await page.locator("[data-mine]").check();
+  await expect(page.locator("#my-nickname")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole("button", { name: "Сбросить" }).click();
+  await expect.poll(() => calls.at(-1).getAll("nickname")).toEqual([]);
+  await search(page).fill("Сосед");
+  await expect.poll(() => calls.at(-1).getAll("nickname")).toEqual(["Сосед"]);
+  await search(page).fill("");
+  await expect.poll(() => calls.at(-1).getAll("nickname")).toEqual([]);
+});
+
+test("shows the street on hover and focus and uses the same centered gap above the newest party", async ({ page }) => {
+  await page.route(path, (route) => respond(route, [entry(3), entry(4)], null, { parties_since_latest: 3 }));
+  await page.goto("/timeouts.html");
+  const icon = page.locator(".timeout-street").first();
+  const tip = icon.locator(".timeout-tooltip");
+  await expect(tip).toBeHidden();
+  await icon.hover();
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText(entry(3).street);
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await page.mouse.move(0, 0);
+  await icon.focus();
+  await expect(tip).toBeVisible();
+  await expect(page.locator(".timeout-row__gap:visible")).toHaveText(["3 партии без тайм-аутов", "3 партии без тайм-аутов"]);
+});
+
+test("omits dates and zero labels and uses Russian plural forms for positive gaps", async ({ page }) => {
   const counts = [0, 1, 2, 5, 11, 12, 21, 22, 111, 124];
   const rows = counts.map((gap, i) => entry(i, undefined, gap));
   rows[0].players = [{ nickname: rows[0].nickname, occurred_at: rows[0].occurred_at },
@@ -178,13 +271,14 @@ test("uses Moscow midnight and Russian plural forms, including zero and simultan
   rows.push(entry(40));
   await page.route(path, (route) => respond(route, rows));
   await page.goto("/timeouts.html");
-  await expect(feed(page).locator("time").first()).toHaveText("Сегодня · 00:02");
+  await expect(feed(page).locator("time")).toHaveCount(0);
+  await expect(feed(page).getByRole("img").first()).toHaveAccessibleName(rows[0].street);
   await expect(feed(page).locator(":scope > li").first().locator("strong")).toHaveText(["Игрок 0", "Второй игрок"]);
-  await expect(feed(page).locator("time").nth(1)).toHaveText("Вчера · 23:02");
   await expect(feed(page).locator(".timeout-row__gap:visible")).toHaveText([
-    "0 партий", "1 партия", "2 партии", "5 партий", "11 партий", "12 партий",
-    "21 партия", "22 партии", "111 партий", "124 партии",
-  ].map((text) => text + " без тайм-аутов"));
+    "",
+    ...["1 партия", "2 партии", "5 партий", "11 партий", "12 партий",
+      "21 партия", "22 партии", "111 партий", "124 партии"].map((text) => text + " без тайм-аутов"),
+  ]);
 });
 
 test("retries a failed next page with the same cursor, preserves old rows and rejects duplicates", async ({ page }) => {
