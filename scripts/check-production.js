@@ -35,7 +35,11 @@ async function run() {
     await check(rows).toHaveCount(20);
     const ids = await rows.evaluateAll((items) => items.map((item) => item.dataset.event));
     expect(new Set(ids).size).toBe(20);
-    await check(page.locator(".timeout-row__gap:visible")).toHaveCount(19);
+    await check(rows.locator(".timeout-row__gap:visible")).toHaveCount(19);
+    const streak = page.locator("[data-timeout-streak]");
+    await check(streak).toBeVisible();
+    if (data.parties_since_latest === 0) await check(streak).toBeEmpty();
+    else await check(streak.locator("b")).toHaveText(data.parties_since_latest.toLocaleString("ru-RU"));
 
     const names = [...new Map(data.items.flatMap(({ players }) =>
       players.map(({ nickname }) => [normalizedName(nickname), nickname]))).values()].slice(0, 2);
