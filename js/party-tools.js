@@ -2,7 +2,7 @@ import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
 import { setupPlayerFilter } from "./player-filter.js";
 import { nameKey } from "./nicknames.js";
-import { availableMarks, changeMark, createMarkControl, marks, markStorageKey, playerFaction, readMarks, reconcileChildren } from "./player-marks.js";
+import { playerFaction, reconcileChildren } from "./player-marks.js";
 import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
 import {
   apiBase, isTwilight, moscowDate, node, playerRoles, playerStatuses, renderPartyContext, showText,
@@ -39,16 +39,10 @@ function turnLabel(turn, upcoming) {
   return turn.first === turn.last ? `Ход ${turn.first}` : `Ходы ${turn.first}–${turn.last}`;
 }
 
-const calcMarkCache = new Map();
 const calcRowUpdates = new WeakMap();
 const calcStatusMarks = { jailed: "#", dead: "⚰️", timeout: "🕒", left: "—" };
 const calcStatusLabels = { jailed: "Посажен", dead: "Убит", timeout: "Тайм-аут", left: "Вышел из партии" };
 const calcRoleNames = { ...playerRoles, child: "ВДБ", citizen: "Честный" };
-
-function calcMarks(partyId) {
-  if (!calcMarkCache.has(partyId)) calcMarkCache.set(partyId, readMarks(partyId));
-  return calcMarkCache.get(partyId);
-}
 
 function measureCalcRoles(table) {
   const measure = document.createElement("canvas").getContext("2d");
@@ -62,9 +56,8 @@ function measureCalcRoles(table) {
   table.style.setProperty("--calc-role-width", `${Math.ceil(width) + 1}px`);
 }
 
-function calcRow(player, partyId) {
+function calcRow() {
   const row = node("tr");
-  let currentPlayer = player;
   const playerCell = row.insertCell();
   const name = node("span");
   name.className = "party-calc-player__name";
@@ -73,31 +66,10 @@ function calcRow(player, partyId) {
   const content = node("span");
   content.className = "party-calc-player__content";
   content.append(name, roleInfo);
-  const control = createMarkControl(player.name, player.role, "", (value) => {
-    const updated = changeMark(partyId, nameKey(currentPlayer.name), value, calcMarks(partyId));
-    calcMarkCache.set(partyId, updated);
-    queueMicrotask(() => {
-      const table = row.closest("table");
-      if (table) measureCalcRoles(table);
-    });
-  }, (value) => {
-    const departed = Object.hasOwn(calcStatusMarks, currentPlayer.status);
-    const revealed = calcRoleNames[currentPlayer.role] || (departed ? "Не раскрыта" : "");
-    showText(roleInfo, [revealed, value ? `Метка: ${marks[value][0]}` : ""].filter(Boolean).join(" · "));
-    roleInfo.title = roleInfo.textContent;
-    row.dataset.faction = playerFaction(departed ? currentPlayer.role : "", value);
-  }, { triggerContent: content });
-  playerCell.append(control.element);
+  playerCell.append(content);
   const hp = row.insertCell();
   hp.className = "party-hp";
-  hp.addEventListener("click", () => control.trigger.click());
-  row.addEventListener("contextmenu", (event) => {
-    if (event.target.closest(".party-mark-menu")) return;
-    event.preventDefault();
-    if (control.trigger.getAttribute("aria-expanded") !== "true") control.trigger.click();
-  });
-  calcRowUpdates.set(row, (next, mark, allowed) => {
-    currentPlayer = next;
+  calcRowUpdates.set(row, (next) => {
     row.dataset.playerName = next.name;
     row.dataset.status = next.status;
     const departed = Object.hasOwn(calcStatusMarks, next.status);
@@ -109,12 +81,14 @@ function calcRow(player, partyId) {
     hp.title = [description, next.hp == null ? "" : `Дневные жизни: ${next.hp}`].filter(Boolean).join(" · ");
     if (description) hp.setAttribute("aria-label", departed ? description : `${hp.textContent} · ${description}`);
     else hp.removeAttribute("aria-label");
-    control.update(next.name, next.role, mark, allowed);
+    showText(roleInfo, calcRoleNames[next.role] || (departed ? "Не раскрыта" : ""));
+    roleInfo.title = roleInfo.textContent;
+    row.dataset.faction = playerFaction(departed ? next.role : "", "");
   });
   return row;
 }
 
-function renderCalc(container, data, partyId, allowed) {
+function renderCalc(container, data) {
   if (!data.players.length) {
     container.replaceChildren(node("p", "В логе ещё нет состава партии."));
     return;
@@ -124,7 +98,6 @@ function renderCalc(container, data, partyId, allowed) {
     table = node("table");
     table.className = "party-table";
     table.setAttribute("aria-label", "Жизни игроков");
-    table.createCaption().textContent = "Нажмите на игрока, чтобы изменить метку.";
     const heading = table.createTHead().insertRow();
     for (const label of ["Игрок", "Жизни"]) {
       const header = node("th", label);
@@ -136,9 +109,11 @@ function renderCalc(container, data, partyId, allowed) {
   }
   const body = table.tBodies[0];
   const current = new Map([...body.rows].map((row) => [nameKey(row.dataset.playerName), row]));
-  const next = data.players.map((player) => {
-    const row = current.get(nameKey(player.name)) || calcRow(player, partyId);
-    calcRowUpdates.get(row)(player, calcMarks(partyId)[nameKey(player.name)], allowed);
+  const ordered = [...data.players].sort((a, b) =>
+    Number(Object.hasOwn(calcStatusMarks, a.status)) - Number(Object.hasOwn(calcStatusMarks, b.status)));
+  const next = ordered.map((player) => {
+    const row = current.get(nameKey(player.name)) || calcRow();
+    calcRowUpdates.get(row)(player);
     return row;
   });
   reconcileChildren(body, next);
@@ -162,7 +137,9 @@ function freezeGroup(container, title, players, kind, previous = false) {
     let note = "";
     if (previous) note = departureReasons[player.reason] || "мороз снят";
     if (kind === "possible" && player.reason === "death") note = "мог погибнуть в морозе";
-    const item = node("li", note ? `${player.name} (${note})` : player.name);
+    const item = node("li");
+    item.append(node("strong", player.name));
+    if (note) item.append(node("small", ` (${note})`));
     item.dataset.playerName = player.name;
     list.append(item);
   }
@@ -214,7 +191,7 @@ const panel = {
   result: element.querySelector("[data-tool-result]"),
   renderKey: "",
 };
-panel.filter = setupPlayerFilter(panel);
+if (mode === "log") panel.filter = setupPlayerFilter(panel);
 
 const selection = readPartyLocation();
 const emptyCatalogue = {
@@ -226,6 +203,27 @@ const emptyCatalogue = {
 let overview = null;
 let party = null;
 let manualId = selection.id;
+let revealPending = true;
+
+function revealResult() {
+  if (!revealPending || !party || workspace.hidden) return;
+  if (!live && !panel.result.childElementCount) return;
+  const target = live ? element.querySelector("[data-live-scroll]") : workspace;
+  if (target.hidden) return;
+  revealPending = false;
+  const gameId = party.id;
+  requestAnimationFrame(() => {
+    if (gameId !== party?.id || target.hidden || workspace.hidden) return;
+    const rect = target.getBoundingClientRect();
+    const header = document.querySelector(".site-header")?.getBoundingClientRect().bottom || 0;
+    if (rect.top >= header && rect.bottom <= innerHeight) return;
+    target.scrollIntoView({
+      block: live && rect.height > innerHeight - header ? "end" : "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  });
+}
+
 let turn = "";
 let failures = 0;
 let slowInitialResponse = false;
@@ -237,18 +235,7 @@ const live = mode === "log" ? createLiveLog(panel, (info) => {
   if (info.id !== party?.id) return;
   updateParty(info);
   renderWorkspace();
-}) : null;
-
-window.addEventListener("storage", (event) => {
-  if (mode !== "calc") return;
-  for (const id of calcMarkCache.keys()) {
-    if (event.key === markStorageKey(id)) calcMarkCache.delete(id);
-  }
-  if (party && event.key === markStorageKey(party.id)) {
-    panel.renderKey = "";
-    renderResult();
-  }
-});
+}, revealResult) : null;
 
 function setHidden(element, value) {
   if (element.hidden !== value) element.hidden = value;
@@ -267,7 +254,7 @@ function selectParty(id, initialTurn = "") {
   panel.renderKey = "";
   panel.result?.replaceChildren();
   live?.select(id);
-  panel.filter.setParty(id);
+  panel.filter?.setParty(id);
   if (!id) linkPartyTools("", "");
 }
 
@@ -344,21 +331,21 @@ function renderResult() {
   const data = view?.status === "wrong_street" ? null : view?.data;
   if (!data && ["unavailable", "stale", "pending"].includes(view?.status) && panel.result.childElementCount) return;
   // Chat-only updates change the snapshot timestamp but not the players' HP.
-  const allowed = mode === "calc" && data ? availableMarks(view.party, data.players) : null;
-  const key = JSON.stringify([data, turn, allowed]);
+  const finished = Boolean(party.is_over);
+  const key = JSON.stringify([data, turn, finished]);
   if (panel.renderKey === key) return;
   panel.renderKey = key;
   if (mode === "calc") {
-    if (data) renderCalc(panel.result, data, party.id, allowed);
+    if (data) renderCalc(panel.result, data);
     else panel.result.replaceChildren();
-    panel.filter.refresh();
     return;
   }
   panel.result.replaceChildren();
 
   const turns = [...(data?.turns || [])];
-  if (data?.upcoming && !turns.some(({ id }) => id === data.upcoming.id)) turns.push(data.upcoming);
-  const options = [["", "Текущий ход"], ...turns.map((item) => [item.id, turnLabel(item, item === data.upcoming)])];
+  if (!finished && data?.upcoming && !turns.some(({ id }) => id === data.upcoming.id)) turns.push(data.upcoming);
+  const options = turns.map((item) => [item.id, turnLabel(item, item === data.upcoming)]);
+  if (!finished) options.unshift(["", "Текущий ход"]);
   let selected = turns.find(({ id }) => id === turn);
   if (!selected && turn.startsWith("day:")) {
     const number = Number(turn.slice(4));
@@ -368,25 +355,31 @@ function renderResult() {
       savePartyLocation(manualId, turn);
     }
   }
+  if (finished && turn && !selected && view?.status === "ready") {
+    turn = "";
+    savePartyLocation(manualId, turn);
+  }
   if (turn && !selected) options.push([turn, `Ход ${turn.split(":").at(-1)}`]);
-  updateTurns(options, turn);
+  updateTurns(options, finished && !turn ? turns.at(-1)?.id || "" : turn);
   setHidden(turnControl, !turns.length && !turn);
-  const automatic = data?.upcoming?.view ?? (view?.party?.is_over ? turns.at(-1)?.view : data?.current) ?? data?.current;
+  const automatic = finished ? turns.at(-1)?.view ?? data?.current : data?.upcoming?.view ?? data?.current;
   const freezeView = turn ? selected?.view : automatic;
-  if (!turn && data?.night_status === "boss_turn") {
+  if (!finished && !turn && data?.night_status === "boss_turn") {
     const night = node("p", freezeStatuses.boss_turn);
     night.className = "party-status";
     panel.result.append(night);
   } else if (freezeView) renderFreeze(panel.result, freezeView, data.revision);
   else if (data && turn) panel.result.append(node("p", "Сводка выбранного хода пока недоступна."));
-  panel.filter.refresh();
 }
 
 function renderWorkspace() {
   setHidden(workspace, !party);
   if (!party) return;
   renderPartyContext(context, party);
-  if (!live) renderResult();
+  if (!live) {
+    renderResult();
+    revealResult();
+  }
   linkPartyTools(party.id, turn);
 }
 
@@ -450,6 +443,7 @@ function refreshNow() {
 }
 
 function choose(id) {
+  revealPending = true;
   manualId = id;
   input.value = id;
   input.removeAttribute("aria-invalid");
@@ -457,7 +451,7 @@ function choose(id) {
   const next = id || firstParty(catalogueParties())?.id;
   if (!id) turn = "";
   selectParty(next || "");
-  savePartyLocation(manualId, turn);
+  savePartyLocation(live ? "" : manualId, turn);
   render();
   refreshNow();
 }
@@ -480,6 +474,7 @@ form.addEventListener("submit", (event) => {
 });
 
 turnSelect?.addEventListener("change", () => {
+  revealPending = true;
   turn = turnSelect.value;
   if (turn && !manualId) {
     manualId = party.id;
@@ -507,7 +502,19 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
     suspended = false;
-    if (party) panel.filter.setParty(party.id);
+    if (live) {
+      manualId = input.value = "";
+      input.removeAttribute("aria-invalid");
+      showText(inputStatus, "");
+      for (const option of element.querySelectorAll('input[type="checkbox"]')) {
+        option.checked = option.defaultChecked;
+      }
+      const rosterToggle = element.querySelector(".party-roster__toggle");
+      if (rosterToggle.getAttribute("aria-expanded") === "false") rosterToggle.click();
+      revealPending = true;
+      selectParty("");
+      render();
+    }
     syncVisibility();
   }
 });

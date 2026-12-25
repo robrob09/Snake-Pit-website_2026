@@ -27,6 +27,8 @@ export function linkPartyTools(id, turn) {
   setPartyParams(search, id, turn);
   const suffix = search.size ? `?${search}` : "";
   for (const [link, href] of links) {
+    // Re-entering the log from the directory always resumes automatic selection.
+    if (href === "party.html") continue;
     const target = href + suffix;
     if (link.getAttribute("href") !== target) link.setAttribute("href", target);
   }

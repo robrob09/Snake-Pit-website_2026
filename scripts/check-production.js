@@ -84,12 +84,8 @@ async function run() {
     const table = page.getByRole("table", { name: "Жизни игроков" });
     await check(table).toBeVisible();
     await check(table.getByRole("columnheader")).toHaveText(["Игрок", "Жизни"]);
-    const player = table.getByRole("button", { name: /^Метка игрока/ }).first();
-    await player.click();
-    const markMenu = player.locator("..").getByRole("menu");
-    await check(markMenu.getByRole("menuitemradio", { name: "Точный мир" })).toBeVisible();
-    await markMenu.getByRole("menuitemradio", { name: "Точный мир" }).press("Escape");
-    await check(markMenu).toBeHidden();
+    await check(table.getByRole("button")).toHaveCount(0);
+    await check(page.locator("[data-player-filter]")).toHaveCount(0);
     await check(page.getByRole("link", { name: "№ 4720586" })).toBeVisible();
     expect(errors).toEqual([]);
     console.log("Published freeze correction and calculator for party 4720586 OK.");

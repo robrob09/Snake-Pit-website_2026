@@ -89,6 +89,43 @@ for (const width of [320, 390, 768, 1280]) {
   });
 }
 
+test("Enter and plus pin a single name and keep focus for the next one", async ({ page }) => {
+  const calls = [];
+  await pages(page, calls);
+  await page.goto("/timeouts.html");
+  await expect(search(page)).toHaveAttribute("placeholder", "Никнейм выходившего по тайм-ауту");
+  await search(page).fill("Анна");
+  await search(page).press("Enter");
+  await expect(search(page)).toHaveValue("");
+  await expect(search(page)).toBeFocused();
+  await expect(page.locator("[data-search-chips] button")).toHaveText(["Анна"]);
+  await search(page).fill("Борис");
+  await page.locator("[data-search-add]").click();
+  await expect(page.locator("[data-search-chips] button")).toHaveText(["Анна", "Борис"]);
+  await expect(search(page)).toHaveValue("");
+});
+
+test("scrolls through the archive before replacing it with recent results", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await pages(page, []);
+  await page.goto("/timeouts.html");
+  await more(page).click();
+  const rows = feed(page).locator(":scope > li");
+  await expect(rows).toHaveCount(20);
+  await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    const start = scrollY;
+    document.addEventListener("scroll", () => {
+      if (scrollY > 0 && scrollY < start && document.querySelectorAll(".timeout-row").length === 20) {
+        window.sawIntermediatePosition = true;
+      }
+    });
+  });
+  await page.getByRole("button", { name: "К свежим" }).click();
+  await expect(rows).toHaveCount(10);
+  expect(await page.evaluate(() => [scrollY, window.sawIntermediatePosition])).toEqual([0, true]);
+});
+
 test("filters all archive pages by aliases, normalizes whitespace and case and resets to the latest", async ({ page }) => {
   const calls = [];
   await page.route(path, (route) => {
@@ -147,6 +184,7 @@ test("replaces a stale result during search and ignores the earlier response", a
   await search(page).press("Enter");
   await started;
   await expect(feed(page).locator(":scope > li")).toHaveCount(0);
+  await page.getByRole("button", { name: "Удалить ник Поздний" }).click();
   await search(page).fill("Нужный");
   await search(page).press("Enter");
   await expect(feed(page)).toContainText("Нужный");

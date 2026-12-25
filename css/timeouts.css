@@ -37,7 +37,6 @@
   padding-block: 4px;
 }
 
-.timeout-note,
 .timeout-coverage {
   margin: 0;
   color: var(--muted);
@@ -318,5 +317,26 @@
   #my-names .party-button::after {
     content: "+";
     font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .timeout-entry input::placeholder {
+    font-size: clamp(0.66rem, calc(5.5vw - 10px), 1rem);
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (max-width: 375px) {
+  .timeout-entry input:placeholder-shown {
+    grid-column: 1 / -1;
+  }
+
+  .timeout-entry input:placeholder-shown + .timeout-add {
+    display: none;
+  }
+
+  .timeout-entry input::placeholder {
+    font-size: 3.35vw;
   }
 }

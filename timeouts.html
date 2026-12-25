@@ -204,8 +204,8 @@
           <label for="timeout-nicknames">Кто вышел по тайм-ауту</label>
           <div class="timeout-chips" data-search-chips></div>
           <div class="party-id-entry timeout-entry">
-            <input id="timeout-nicknames" name="nickname" autocomplete="off" maxlength="3240" enterkeyhint="search"
-              placeholder="Любой игрок" />
+            <input id="timeout-nicknames" name="nickname" autocomplete="off" maxlength="3240" enterkeyhint="done"
+              placeholder="Никнейм выходившего по тайм-ауту" />
             <button type="button" class="timeout-add" aria-label="Добавить ник к поиску" title="Добавить ещё один ник" data-search-add>+</button>
           </div>
           <p class="party-status" data-timeout-error role="alert" hidden></p>
@@ -230,8 +230,6 @@
               <input id="my-nickname" name="alias" autocomplete="off" placeholder="Ваш ник в партии" enterkeyhint="done" maxlength="3240" />
               <button type="submit" class="party-button">Добавить</button>
             </div>
-            <p class="timeout-note">Достаточно одного из ваших ников в составе. По тайм-ауту мог выйти любой игрок.</p>
-            <p class="timeout-note">Ники сохраняются в браузере. При включённом фильтре сайт отправляет их на сервер для поиска.</p>
             <p class="party-status" role="alert" hidden></p>
           </div>
         </form>
@@ -250,6 +248,7 @@
 
     <footer class="site-footer">
       <div class="site-footer__inner">
+        <p class="site-footer__line"><a class="site-footer__link" href="disclaimer.html#privacy">Обработка данных и cookie</a></p>
         <p class="site-footer__line">Клан «Змеиное логово»</p>
         <p class="site-footer__line">
           <a

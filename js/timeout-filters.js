@@ -75,14 +75,14 @@ export function setupFilters(panel, onChange) {
     });
   }
 
-  function searchNames(adding = false, force = false) {
+  function searchNames(force = false) {
     const values = collect(input, pinned, error);
     if (!values) return input.focus({ preventScroll: true });
-    pinned = adding || values.length > 1 ? values : [];
-    input.value = pinned.length ? "" : values[0] || "";
+    pinned = values;
+    input.value = "";
     chipList(find("[data-search-chips]"), pinned, (index) => {
       pinned.splice(index, 1);
-      searchNames(true);
+      searchNames();
     });
     input.focus({ preventScroll: true });
     refresh(force);
@@ -91,7 +91,7 @@ export function setupFilters(panel, onChange) {
   live(input, error);
   search.addEventListener("submit", (event) => {
     event.preventDefault();
-    searchNames(false, true);
+    searchNames(true);
   });
   find("[data-search-add]").addEventListener("click", () => searchNames(true));
 

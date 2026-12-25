@@ -199,6 +199,6 @@ export function enhancePartySelect(select) {
     }
   }
 
-  update(Array.from(select.options, ({ value, text }) => [value, text]), select.value);
+  if (select.options.length) update(Array.from(select.options, ({ value, text }) => [value, text]), select.value);
   return update;
 }

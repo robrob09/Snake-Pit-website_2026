@@ -1527,6 +1527,21 @@ html[data-theme="light"] .news-card__media {
   word-break: break-word;
 }
 
+.legal-disclaimer__content :is(h2, h3) {
+  margin: 1.4em 0 0.55em;
+  color: var(--heading);
+  font-size: 1.08em;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.legal-disclaimer__content #privacy {
+  border-top: 1px solid var(--border);
+  padding-top: 1.1em;
+  font-size: 1.38em;
+  scroll-margin-top: calc(var(--nav-height) + 1rem);
+}
+
 .legal-disclaimer__content p:last-child {
   margin-bottom: 0;
 }

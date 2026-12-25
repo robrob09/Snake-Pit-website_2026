@@ -477,7 +477,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
   });
 }
 
-test("the mark menu follows the public role composition in both tools", async ({ page }) => {
+test("the mark menu follows the public role composition in the live log", async ({ page }) => {
   let allowed = ["citizen", "mafia"];
   await page.route("**/api/v1/overview*", (route) => {
     const data = result(new URL(route.request().url()));
@@ -493,8 +493,8 @@ test("the mark menu follows the public role composition in both tools", async ({
       messages: [{ clock: "14:20", kind: "start", text: "Игра началась!" }].slice(after),
     } });
   });
-  for (const path of ["party.html", "calculator.html"]) {
-    await page.goto(`/${path}?party=101`);
+  {
+    await page.goto("/party.html?party=101");
     const control = markControl(page, "Анна");
     await control.click();
     const menu = control.locator("..").getByRole("menu");
@@ -508,7 +508,7 @@ test("the mark menu follows the public role composition in both tools", async ({
   }
 });
 
-test("the live log and calculator share removable marks without mixing parties", async ({ page }) => {
+test("marks stay in the live log and do not leak to the calculator", async ({ page }) => {
   await mockOverview(page);
   await page.route("**/api/v1/parties/*/log*", (route) => {
     const url = new URL(route.request().url());
@@ -523,35 +523,29 @@ test("the live log and calculator share removable marks without mixing parties",
   await page.goto("/party.html?party=101");
   await chooseMark(markControl(page, "Анна"), "maniac");
   await page.goto("/calculator.html?party=101");
-  let mark = markControl(page, "Анна");
-  await expect(mark).toContainText("Метка: Ман");
-  await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
-  await chooseMark(mark, "citizen");
+  await expect(page.getByRole("row", { name: /Анна/ })).toBeVisible();
+  await expect(page.locator(".party-table button")).toHaveCount(0);
   await page.goto("/party.html?party=102");
-  mark = markControl(page, "Анна");
+  let mark = markControl(page, "Анна");
   await expect(mark).toHaveText("?");
   await chooseMark(mark, "mafia");
   await page.goto("/party.html?party=101");
   mark = markControl(page, "Анна");
-  await expect(mark).toHaveText("Мир");
+  await expect(mark).toHaveText("Ман");
   await chooseMark(mark, "");
-  await page.goto("/calculator.html?party=101");
-  await expect(markControl(page, "Анна")).toHaveText("Анна");
 });
 
-test("calculator keeps a focused mark control while lives update", async ({ page }) => {
+test("calculator updates lives without replacing rows or exposing mark controls", async ({ page }) => {
   const state = { hp: 17 };
   await mockOverview(page, state);
   await page.goto("/calculator.html?party=101");
-  const mark = markControl(page, "Анна");
-  await mark.focus();
-  await mark.evaluate((element) => { element.dataset.originalControl = "yes"; });
+  const row = page.getByRole("row", { name: /Анна/ });
+  await expect(row).toBeVisible();
+  await row.evaluate((el) => { el.dataset.original = "yes"; });
   state.hp = 11;
-  await expect(page.getByRole("row", { name: /Анна/ }).getByRole("cell", { name: "11" })).toBeVisible();
-  await expect(mark).toBeFocused();
-  await expect(mark).toHaveAttribute("data-original-control", "yes");
-  await chooseMark(mark, "maniac");
-  await expect(page.getByRole("row", { name: /Анна/ })).toContainText("Метка: Ман");
+  await expect(row).toContainText("11");
+  await expect(row).toHaveAttribute("data-original", "yes");
+  await expect(row.locator("button")).toHaveCount(0);
 });
 
 test("calculator uses the desktop two-column table, departure symbols and full-row role colors", async ({ page }) => {
@@ -567,7 +561,7 @@ test("calculator uses the desktop two-column table, departure symbols and full-r
   ];
   await page.route("**/api/v1/overview*", (route) => {
     const data = result(new URL(route.request().url()));
-    data.calc.data.players = players;
+    data.calc.data.players = [players[2], players[0], ...players.slice(3), players[1]];
     return route.fulfill({ json: data, headers: cors });
   });
   await page.goto("/calculator.html?party=101");
@@ -588,11 +582,7 @@ test("calculator uses the desktop two-column table, departure symbols and full-r
   expect(styles.slice(1).every(({ font }) => font === "italic")).toBe(true);
   expect(new Set(styles.slice(2, 6).map(({ background }) => background)).size).toBe(4);
   await rows.first().locator(".party-hp").click();
-  const menu = rows.first().getByRole("menu");
-  await expect(menu).toBeVisible();
-  await menu.getByRole("menuitemradio", { name: "Точно якудза" }).click();
-  await expect(rows.first()).toHaveAttribute("data-faction", "yakuza");
-  await expect(rows.first()).toContainText("Метка: Як");
+  await expect(table.locator("button, [role=menu]")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -750,7 +740,7 @@ test("a completed party opened by number shows its final log and roster and stop
   await expect(page.getByRole("navigation", { name: "Инструменты партии" })).toHaveCount(0);
 });
 
-test("live updates respect a reader's position and an archive starts at its first message", async ({ page }) => {
+test("live updates respect a reader's position and an archive opens at its last message", async ({ page }) => {
   await page.clock.install();
   await mockOverview(page);
   let count = 80;
@@ -782,8 +772,12 @@ test("live updates respect a reader's position and an archive starts at its firs
   await page.getByLabel("Номер партии").fill("4040");
   await page.getByLabel("Номер партии").press("Enter");
   await expect(stream.getByRole("listitem")).toHaveCount(260);
-  expect(await stream.evaluate((element) => element.scrollTop)).toBe(0);
+  expect(await stream.evaluate((element) => element.scrollTop + element.clientHeight >= element.scrollHeight - 1)).toBe(true);
   await expect(page.locator("[data-live-jump]")).toBeHidden();
+  await expect(page.getByLabel("Номер партии")).toHaveValue("4040");
+  await page.reload();
+  await expect(page.getByLabel("Номер партии")).toHaveValue("");
+  await expect(stream.getByRole("listitem")).toHaveCount(count);
 });
 
 test("a party that ends keeps its selected calculator and links to the final log", async ({ page }) => {
@@ -809,6 +803,8 @@ test("a party that ends keeps its selected calculator and links to the final log
   await expect(page.getByRole("table", { name: "Жизни игроков" })).toBeVisible();
   await expect(page).toHaveURL(/\/calculator\.html\?party=101$/);
   await openTool(page, "Живой лог");
+  await expect(page.getByLabel("Номер партии")).toHaveValue("");
+  await useNumber(page, "101");
   await expect(page.getByText("Конец партии")).toBeVisible();
   await expect(page.locator("[data-live-roster]")).toBeVisible();
 });
@@ -866,6 +862,7 @@ test("a late log response cannot overwrite a newer selection, even with no curre
   await number.fill("101");
   await number.press("Enter");
   await expect(page.getByText("Лог 101")).toBeVisible();
+  await expect(page).toHaveURL(/\/party\.html$/);
   release();
   await expect(page.getByText("Старый лог")).toHaveCount(0);
   await openTool(page, "Калькулятор Сумрака");
@@ -1042,7 +1039,7 @@ function installRoster(page) {
 }
 
 for (const width of [320, 390, 1280]) {
-  test(`names and aliases filter the roster, calculator and freeze groups without filtering chat at ${width}px`, async ({ page }) => {
+  test(`only the live roster has a nickname filter and chat stays complete at ${width}px`, async ({ page }) => {
     await page.clock.install();
     await page.setViewportSize({ width, height: 750 });
     const state = await installRoster(page);
@@ -1052,37 +1049,28 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator("[data-live-players] li:visible")).toHaveCount(2);
     await expect(page.locator("[data-live-messages]")).toContainText("Всем привет");
     await openTool(page, "Калькулятор Сумрака");
-    await expect(page.getByRole("row")).toHaveCount(3);
-    await expect(page.getByRole("row", { name: /Лёд/ })).toContainText("18");
-    const pending = page.getByRole("row", { name: /Тихий Лис/ }).locator(".party-hp");
-    await expect(pending).toHaveText("0");
-    await expect(pending).toHaveAttribute("aria-label", "0 · Ожидает посадки");
+    await expect(search).toHaveCount(0);
+    await expect(page.getByRole("row")).toHaveCount(7);
+    await expect(page.getByRole("row").last()).toContainText("Вера");
     state.hp = 11;
     await page.clock.fastForward(700);
     await expect(page.getByRole("row", { name: /Лёд/ })).toContainText("11");
-    await expect(page.getByRole("row")).toHaveCount(3);
     await openTool(page, "Поиск мороза");
-    await expect(page.getByText("Возможный мороз", { exact: true })).toBeVisible();
-    await expect(page.getByText("Предыдущий мороз", { exact: true })).toBeVisible();
-    await expect(page.getByText("Подтверждённый мороз", { exact: true })).toBeHidden();
-    await search.fill("Нет совпадения");
-    await expect(page.getByRole("region", { name: "Результаты поиска мороза" }).getByRole("status")).toHaveText("Совпадений нет.");
-    await expect(page.locator(".party-freeze-group:visible")).toHaveCount(0);
-    await search.fill("");
+    await expect(search).toHaveCount(0);
     await expect(page.locator(".party-freeze-group:visible")).toHaveCount(3);
+    await expect(page.locator(".party-freeze-group li")).toHaveCount(3);
     await openTool(page, "Калькулятор Сумрака");
-    await expect(page.getByRole("row")).toHaveCount(7);
     const timeout = page.getByRole("row", { name: /Вера/ }).locator(".party-hp");
     await expect(timeout).toHaveText("🕒");
     await expect(timeout).toHaveAttribute("aria-label", "Тайм-аут");
     const heading = page.getByRole("columnheader", { name: "Жизни" });
     expect(await heading.evaluate((el) => el.offsetHeight < 2 * parseFloat(getComputedStyle(el).lineHeight) + 10)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await search.fill("Вера");
     await useNumber(page, "102");
     await expect(page.getByText("Калькулятор доступен для партий на Сумеречном переулке.")).toBeVisible();
     await openTool(page, "Живой лог");
-    await expect(page.getByText("Лог 102")).toBeVisible();
+    await expect(page.getByLabel("Номер партии")).toHaveValue("");
+    await expect(page.locator("[data-live-messages]")).toContainText("Всем привет");
     await expect(search).toHaveValue("");
   });
 }
@@ -1150,6 +1138,27 @@ test("rebuilds the selected upcoming turn after it merges into a continuing day 
   await page.clock.fastForward(650);
   await expect(turn).toHaveText("Ходы 1–2");
   await expect(page.getByText("Итог", { exact: true })).toBeVisible();
+});
+
+test("finished freeze shows only actual turns and defaults to the final one", async ({ page }) => {
+  await page.route("**/api/v1/overview*", (route) => {
+    const data = result(new URL(route.request().url()), { catalogue: [] });
+    data.freeze.party.is_over = true;
+    data.freeze.data.turns.push({ id: "day:2", first: 2, last: 2, kind: "day", view: freezeView("Итог") });
+    return route.fulfill({ json: data, headers: cors });
+  });
+  await page.setViewportSize({ width: 375, height: 620 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/freeze.html?party=4040");
+  await expect(page.locator("[data-turn-select] option")).toHaveText(["Ход 1", "Ход 2"]);
+  await expect(page.locator("[data-turn-select]")).toHaveValue("day:2");
+  await expect(page.locator(".party-freeze-group li")).toHaveText("Итог");
+  await expect.poll(() => page.evaluate(() => {
+    const top = document.querySelector("[data-turn-control]").getBoundingClientRect().top;
+    const bottom = document.querySelector("[data-tool-result]").getBoundingClientRect().bottom;
+    const header = document.querySelector(".site-header").getBoundingClientRect().bottom;
+    return top >= header && bottom <= innerHeight;
+  })).toBe(true);
 });
 
 test("the archived second turn can explain why there was no freeze", async ({ page }) => {

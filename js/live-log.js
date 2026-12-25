@@ -152,7 +152,7 @@ function rosterItem(player, setMark) {
   return item;
 }
 
-export function createLiveLog(panel, onParty) {
+export function createLiveLog(panel, onParty, onFirstMessages) {
   const load = createLogSource();
   const find = (selector) => panel.element.querySelector(selector);
   const stream = find("[data-live-scroll]");
@@ -289,7 +289,7 @@ export function createLiveLog(panel, onParty) {
     renderRoster(data);
 
     if (!data.reset && !data.messages.length) return;
-    const follow = stream.hidden ? !data.party.is_over : nearEnd();
+    const follow = stream.hidden || nearEnd();
     const previousCount = displayed.length;
     const previousPosition = previousCount && !follow ? stream.scrollTop : 0;
     if (data.reset) {
@@ -303,6 +303,7 @@ export function createLiveLog(panel, onParty) {
       displayed = displayed.concat(data.messages);
     }
     stream.hidden = !data.count;
+    if (!previousCount && data.count) onFirstMessages();
     if (follow) scrollToEnd();
     else {
       if (data.reset || !previousCount) stream.scrollTop = previousPosition;

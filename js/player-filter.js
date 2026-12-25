@@ -1,10 +1,7 @@
 import { nameKey, nicknames } from "./nicknames.js";
 import { node, showText } from "./tool-elements.js";
 
-const storageKey = "snakepit-player-filter";
-
 export function setupPlayerFilter(panel) {
-  let partyId = "";
   let terms = [];
   const field = panel.element.querySelector("[data-player-filter]");
   const input = node("input");
@@ -26,9 +23,6 @@ export function setupPlayerFilter(panel) {
       item.hidden = terms.length > 0 && !terms.some((term) => key.includes(term));
       if (!item.hidden) found++;
     }
-    for (const group of panel.element.querySelectorAll(".party-freeze-group, .party-table")) {
-      group.hidden = !group.querySelector("[data-player-name]:not([hidden])");
-    }
     showText(note, players.length && !found ? "Совпадений нет." : "");
   }
 
@@ -37,22 +31,11 @@ export function setupPlayerFilter(panel) {
     refresh();
   }
 
-  function setParty(id) {
-    partyId = id;
+  function setParty() {
     input.value = "";
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey));
-      if (id && saved?.id === id && typeof saved.query === "string") input.value = saved.query;
-      else sessionStorage.removeItem(storageKey);
-    } catch { /* The filter still works when storage is disabled. */ }
     update();
   }
 
-  input.addEventListener("input", () => {
-    update();
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ id: partyId, query: input.value }));
-    } catch { /* The filter still works when storage is disabled. */ }
-  });
+  input.addEventListener("input", update);
   return { refresh, setParty };
 }

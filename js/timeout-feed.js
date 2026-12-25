@@ -219,7 +219,10 @@ async function load(before = null) {
   }
 }
 
+let releaseScroll;
+
 function restart() {
+  releaseScroll?.();
   cancel();
   cursor = retryBefore = interruptedBefore = null;
   viewingArchive = false;
@@ -237,8 +240,33 @@ setupFilters(panel, (submitted, participants) => {
 });
 latest.addEventListener("click", () => {
   input.focus({ preventScroll: true });
-  restart();
-  window.scrollTo({ top: 0, behavior: "instant" });
+  if (!window.scrollY || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    restart();
+    return;
+  }
+  // Keep the list at full height until the browser has finished scrolling.
+  releaseScroll?.();
+  let idle;
+  function release() {
+    clearTimeout(idle);
+    document.removeEventListener("scroll", watchScroll);
+    document.removeEventListener("scrollend", finish);
+    releaseScroll = null;
+  }
+  function finish() {
+    release();
+    if (window.scrollY <= 1) restart();
+  }
+  function watchScroll() {
+    clearTimeout(idle);
+    idle = setTimeout(finish, 200);
+  }
+  releaseScroll = release;
+  document.addEventListener("scroll", watchScroll);
+  document.addEventListener("scrollend", finish);
+  watchScroll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 more.addEventListener("click", () => {
   if (!cursor || more.getAttribute("aria-disabled") === "true") return;
@@ -248,6 +276,7 @@ more.addEventListener("click", () => {
 retry.addEventListener("click", () => void load(retryBefore));
 
 function pause() {
+  releaseScroll?.();
   if (request?.before) interruptedBefore = request.before;
   cancel();
 }
