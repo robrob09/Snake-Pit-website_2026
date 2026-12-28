@@ -1,0 +1,195 @@
+/* Colours used by the live log, calculator and freeze search. */
+.developments-page.party-tool-page {
+  --tool-bg: #101c1b;
+  --tool-panel: #192b29;
+  --tool-field: #101f1e;
+  --tool-ink: #f0f8f4;
+  --tool-secondary: #bed1c9;
+  --tool-border: #39544d;
+  --tool-control: #668477;
+  --tool-accent: #83e5b3;
+  --tool-on-accent: #10251c;
+  --tool-tint: #244a38;
+  background: var(--tool-bg);
+}
+
+html[data-theme="light"] .party-tool-page {
+  --tool-bg: #edf5ef;
+  --tool-panel: #ffffff;
+  --tool-field: #f1f7f3;
+  --tool-ink: #142b22;
+  --tool-secondary: #415e50;
+  --tool-border: #c0d5c8;
+  --tool-control: #718f7e;
+  --tool-accent: #086442;
+  --tool-on-accent: #ffffff;
+  --tool-tint: #dceee2;
+}
+
+.party-tool-page .party-workspace {
+  --text: var(--tool-ink);
+  --heading: var(--tool-ink);
+  --muted: var(--tool-secondary);
+  --soft: var(--tool-secondary);
+  --accent: var(--tool-accent);
+  --accent-strong: var(--tool-accent);
+  --button-text: var(--tool-on-accent);
+  --border: var(--tool-border);
+  --party-panel: var(--tool-panel);
+  --party-field: var(--tool-field);
+  --party-control-border: var(--tool-control);
+  --party-accent: var(--tool-accent);
+  --party-accent-bg: var(--tool-tint);
+  color: var(--tool-ink);
+}
+
+.party-workspace .party-live__stream {
+  min-height: 0;
+}
+
+.party-workspace .party-live__message {
+  padding-block: 8px;
+}
+
+@media (max-width: 700px) {
+  .party-workspace .party-selection {
+    padding: 14px;
+  }
+
+  .party-workspace .party-id-form {
+    margin-top: 10px;
+  }
+}
+
+.party-workspace .party-table {
+  --calc-row-bg: var(--tool-panel);
+  --calc-row-alt: var(--tool-field);
+  --calc-head-bg: var(--tool-tint);
+  color: var(--tool-ink);
+  font-size: 1rem;
+}
+
+.party-workspace .party-table th {
+  color: var(--tool-ink);
+  font-size: .9rem;
+}
+
+.party-workspace .party-table tbody tr[data-faction]:not([data-faction=""]) {
+  background: color-mix(in srgb, var(--calc-tint) 13%, var(--calc-background));
+}
+
+.party-workspace .party-calc-role__info,
+.party-workspace .party-freeze-group small {
+  color: var(--tool-secondary);
+}
+
+.party-workspace .party-roster {
+  container: roster / inline-size;
+}
+
+.party-workspace .party-roster li,
+html[data-theme="light"] .party-workspace .party-roster li {
+  --card-bg: var(--tool-panel);
+  --card-border: var(--tool-border);
+  --card-ink: var(--tool-ink);
+  --card-muted: var(--tool-secondary);
+  --card-button: var(--tool-field);
+  --card-dim: var(--tool-bg);
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 6px;
+}
+
+.party-workspace .party-roster li[data-faction="citizen"] { --faction-color: #589bf0; }
+.party-workspace .party-roster li[data-faction="mafia"] { --faction-color: #e96578; }
+.party-workspace .party-roster li[data-faction="maniac"] { --faction-color: #aa79e8; }
+.party-workspace .party-roster li[data-faction="yakuza"] { --faction-color: #dbab3e; }
+
+.party-workspace .party-roster li[data-faction]:not([data-faction=""]) {
+  --card-bg: color-mix(in srgb, var(--faction-color) 15%, var(--tool-panel));
+  --card-border: color-mix(in srgb, var(--faction-color) 48%, var(--tool-border));
+}
+
+.party-workspace .party-roster__details > strong {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: .95rem;
+}
+
+.party-workspace :is(.party-roster__status, .party-roster__role,
+  .party-roster__personal-mark, .party-roster__lives) {
+  font-size: .83rem;
+  overflow-wrap: anywhere;
+}
+
+.party-workspace .party-roster__freeze {
+  background: #d9edff;
+  color: #164572;
+  font-size: .8rem;
+}
+
+/* A neutral hover and open state keep the faction colour on the card. */
+.party-workspace .party-roster__mark {
+  container-type: inline-size;
+  border-color: var(--card-border);
+}
+
+.party-workspace .party-roster__mark span {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: clamp(.72rem, 36cqi, .9rem);
+}
+
+.party-workspace .party-roster__mark:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--card-border);
+  background: color-mix(in srgb, var(--card-ink) 9%, var(--card-button));
+}
+
+.party-workspace .party-roster__mark:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: -3px;
+}
+
+.party-mark-menu button:hover,
+.party-mark-menu button:focus-visible {
+  background: color-mix(in srgb, var(--text) 8%, var(--party-panel));
+  outline: none;
+}
+
+.party-mark-menu button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.party-mark-menu button[aria-checked="true"]::after {
+  color: var(--text);
+}
+
+/* Use the available roster width, including on narrow phones. */
+.party-workspace .party-roster ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 6px;
+}
+
+@container roster (max-width: 22rem) {
+  .party-workspace .party-roster ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .party-workspace .party-roster li,
+  html[data-theme="light"] .party-workspace .party-roster li {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .party-workspace .party-roster__details > strong {
+    font-size: .875rem;
+  }
+}
+
+@container roster (max-width: 16.25rem) {
+  .party-workspace .party-roster ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

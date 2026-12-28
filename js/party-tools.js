@@ -1,6 +1,5 @@
 import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
-import { setupPlayerFilter } from "./player-filter.js";
 import { nameKey } from "./nicknames.js";
 import { playerFaction, reconcileChildren } from "./player-marks.js";
 import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
@@ -40,7 +39,7 @@ function turnLabel(turn, upcoming) {
 }
 
 const calcRowUpdates = new WeakMap();
-const calcStatusMarks = { jailed: "#", dead: "⚰️", timeout: "🕒", left: "—" };
+const calcStatusMarks = { jailed: "#", dead: "🪦", timeout: "🕒", left: "—" };
 const calcStatusLabels = { jailed: "Посажен", dead: "Убит", timeout: "Тайм-аут", left: "Вышел из партии" };
 const calcRoleNames = { ...playerRoles, child: "ВДБ", citizen: "Честный" };
 
@@ -191,7 +190,6 @@ const panel = {
   result: element.querySelector("[data-tool-result]"),
   renderKey: "",
 };
-if (mode === "log") panel.filter = setupPlayerFilter(panel);
 
 const selection = readPartyLocation();
 const emptyCatalogue = {
@@ -254,7 +252,6 @@ function selectParty(id, initialTurn = "") {
   panel.renderKey = "";
   panel.result?.replaceChildren();
   live?.select(id);
-  panel.filter?.setParty(id);
   if (!id) linkPartyTools("", "");
 }
 

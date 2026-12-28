@@ -392,8 +392,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     }));
     expect(geometry.overflow).toBe("visible");
     expect(geometry.content).toBeLessThanOrEqual(geometry.height + 1);
-    if (viewport.width > 350) expect(geometry.first).toBe(geometry.second);
-    else expect(geometry.first).toBeLessThan(geometry.second);
+    expect(geometry.first).toBe(geometry.second);
     expect(geometry.feed).toBeGreaterThan(geometry.bottom);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     if (viewport.width <= 500) {
@@ -408,7 +407,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }
     const livesCheckbox = page.getByRole("checkbox", { name: "Жизни", exact: true });
     await livesCheckbox.focus();
     const focus = await livesCheckbox.evaluate((input) => {
-      const clip = input.closest(".disclosure__clip").getBoundingClientRect();
+      const clip = input.closest(".party-roster__heading").getBoundingClientRect();
       const label = input.closest("label");
       const element = getComputedStyle(label).outlineStyle === "none" ? input : label;
       const style = getComputedStyle(element);
@@ -575,7 +574,7 @@ test("calculator uses the desktop two-column table, departure symbols and full-r
   await expect(table.getByRole("columnheader")).toHaveText(["Игрок", "Жизни"]);
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(players.length);
-  await expect(rows.locator(".party-hp")).toHaveText(["17", "0", "#", "⚰️", "🕒", "—", "🕒"]);
+  await expect(rows.locator(".party-hp")).toHaveText(["17", "0", "#", "🪦", "🕒", "—", "🕒"]);
   for (const [index, faction] of [[2, "mafia"], [3, "citizen"], [4, "maniac"], [5, "yakuza"]]) {
     await expect(rows.nth(index)).toHaveAttribute("data-faction", faction);
   }
@@ -1050,14 +1049,22 @@ function installRoster(page) {
 }
 
 for (const width of [320, 390, 1280]) {
-  test(`only the live roster has a nickname filter and chat stays complete at ${width}px`, async ({ page }) => {
+  test(`live roster has no nickname field and chat stays complete at ${width}px`, async ({ page }) => {
     await page.clock.install();
     await page.setViewportSize({ width, height: 750 });
     const state = await installRoster(page);
     await page.goto("/party.html");
     const search = playerFilter(page);
-    await search.fill("  ЛЁД  ; тихий   ЛИ,лёд");
-    await expect(page.locator("[data-live-players] li:visible")).toHaveCount(2);
+    await expect(search).toHaveCount(0);
+    await expect(page.locator("[data-live-players] li:visible")).toHaveCount(6);
+    const rosterHeading = page.locator(".party-roster__heading");
+    const positions = await rosterHeading.evaluate((el) => [...el.querySelectorAll("button, label:not([hidden])")]
+      .map((item) => item.getBoundingClientRect().top + item.getBoundingClientRect().height / 2));
+    expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(3);
+    await page.getByRole("button", { name: /^Игроки/ }).click();
+    await expect(rosterHeading.getByRole("checkbox")).toHaveCount(0);
+    await page.getByRole("button", { name: /^Игроки/ }).click();
+    await expect(rosterHeading.getByRole("checkbox")).toHaveCount(2);
     await expect(page.locator("[data-live-messages]")).toContainText("Всем привет");
     await openTool(page, "Калькулятор Сумрака");
     await expect(search).toHaveCount(0);
@@ -1082,7 +1089,7 @@ for (const width of [320, 390, 1280]) {
     await openTool(page, "Живой лог");
     await expect(page.getByLabel("Номер партии")).toHaveValue("");
     await expect(page.locator("[data-live-messages]")).toContainText("Всем привет");
-    await expect(search).toHaveValue("");
+    await expect(search).toHaveCount(0);
   });
 }
 

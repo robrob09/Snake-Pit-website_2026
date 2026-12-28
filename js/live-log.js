@@ -165,7 +165,10 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   const showLives = find("[data-show-lives]");
   const showFreeze = find("[data-show-freeze]");
   const livesStatus = find("[data-live-lives-status]");
-  disclosure(roster.querySelector(".party-roster__toggle"));
+  const rosterOptions = find("[data-roster-options]");
+  disclosure(roster.querySelector(".party-roster__toggle"), (expanded) => {
+    rosterOptions.hidden = !expanded;
+  });
   const jump = find("[data-live-jump]");
   let partyId = "";
   let visible = false;
@@ -270,7 +273,6 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
         return item;
       });
       if (reordered || players.children.length !== next.length) reorderRoster(players, next, previousPositions);
-      panel.filter.refresh();
       playerCount.textContent = `(${data.players.length})`;
       applyRosterOptions();
       rosterKey = key;

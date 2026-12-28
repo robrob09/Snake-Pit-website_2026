@@ -1,7 +1,7 @@
 const { defineConfig, devices } = require("@playwright/test");
 
 const externalBaseURL = process.env.SNAKE_BASE_URL;
-const productionBaseURL = "http://127.0.0.1:4174";
+const productionBaseURL = `http://127.0.0.1:${process.env.SNAKE_PREVIEW_PORT || 4174}`;
 const baseURL = externalBaseURL || productionBaseURL;
 
 module.exports = defineConfig({

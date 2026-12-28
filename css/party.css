@@ -224,16 +224,6 @@
   max-width: 24rem;
 }
 
-[data-player-filter] {
-  max-width: 24rem;
-  margin-bottom: 12px;
-}
-
-.party-tools [data-player-filter] input {
-  height: 44px;
-  font-size: 0.88rem;
-}
-
 .party-table {
   --calc-row-bg: #142331;
   --calc-row-alt: #182837;
@@ -491,8 +481,15 @@
   background: var(--party-panel);
 }
 
+.party-roster__heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
 .party-roster__toggle {
-  width: 100%;
+  width: auto;
   padding-inline: 4px;
   color: var(--heading);
   font-size: 1rem;
@@ -504,36 +501,40 @@
 }
 
 .party-roster__toggle svg {
-  margin-inline-start: auto;
+  margin-inline-start: 4px;
   color: var(--party-accent);
 }
 
 .party-roster__controls {
   display: flex;
-  align-items: start;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  padding-block: 4px 8px;
+  gap: 0 8px;
 }
 
-.party-roster__controls [data-player-filter] {
-  flex: 1 1 15rem;
-  max-width: none;
-  margin: 0;
+.party-roster__controls[hidden],
+.party-roster__option[hidden] {
+  display: none;
 }
+
+.party-roster__freeze-short { display: none; }
 
 .party-roster__option {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 42px;
-  padding-inline: 6px;
+  min-height: 36px;
+  padding-inline: 2px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .party-tools .party-roster__option input {
   width: 1.125rem;
   height: 1.125rem;
+  flex: none;
+  padding: 0;
+  border: 0;
   margin: 0 2px;
   accent-color: var(--party-accent);
 }
@@ -826,6 +827,12 @@
 }
 
 @media (max-width: 500px) {
+  .party-roster__heading { column-gap: 5px; }
+  .party-roster__controls { column-gap: 4px; }
+  .party-roster__option { gap: 3px; font-size: 0.75rem; padding-inline: 0; }
+  .party-roster__toggle { min-height: 36px; gap: 3px; font-size: 0.8rem; }
+  .party-roster__toggle svg { width: 12px; height: 12px; margin-inline-start: 0; }
+  .party-tools .party-roster__option input { width: 16px; height: 16px; margin: 0; }
   .party-roster ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -837,6 +844,8 @@
 }
 
 @media (max-width: 350px) {
+  .party-roster__freeze-full { display: none; }
+  .party-roster__freeze-short { display: inline; }
   .party-roster ul {
     grid-template-columns: minmax(0, 1fr);
   }

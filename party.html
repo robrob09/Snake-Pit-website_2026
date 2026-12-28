@@ -1,23 +1,25 @@
         <section class="party-panel" data-party-tool="log" aria-label="Лог партии">
           <p class="party-status" data-tool-status role="status" hidden></p>
           <div class="party-roster" data-live-roster hidden>
-            <button class="text-action party-roster__toggle" type="button" aria-expanded="true" aria-controls="party-players">
-              Игроки <span data-player-count></span>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
-            </button>
+            <div class="party-roster__heading">
+              <button class="text-action party-roster__toggle" type="button" aria-expanded="true" aria-controls="party-players">
+                Игроки <span data-player-count></span>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+              </button>
+              <div class="party-roster__controls" data-roster-options>
+                <label class="party-roster__option" data-lives-option hidden>
+                  <input type="checkbox" data-show-lives checked />
+                  Жизни
+                </label>
+                <label class="party-roster__option" data-freeze-option hidden>
+                  <input type="checkbox" data-show-freeze aria-label="Показывать мороз" checked />
+                  <span class="party-roster__freeze-full">Показывать мороз</span>
+                  <span class="party-roster__freeze-short" aria-hidden="true">Мороз</span>
+                </label>
+              </div>
+            </div>
             <div class="disclosure" id="party-players">
               <div class="disclosure__clip">
-                <div class="party-roster__controls">
-                  <div data-player-filter hidden></div>
-                  <label class="party-roster__option" data-lives-option hidden>
-                    <input type="checkbox" data-show-lives checked />
-                    Жизни
-                  </label>
-                  <label class="party-roster__option" data-freeze-option hidden>
-                    <input type="checkbox" data-show-freeze checked />
-                    Показывать мороз
-                  </label>
-                </div>
                 <ul aria-label="Состав партии" tabindex="0" data-live-players></ul>
                 <p class="party-status" data-live-lives-status hidden></p>
               </div>

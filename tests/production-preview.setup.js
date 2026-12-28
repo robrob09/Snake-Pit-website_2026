@@ -2,7 +2,7 @@ const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "..");
 const previewHost = "127.0.0.1";
-const previewPort = 4174;
+const previewPort = Number(process.env.SNAKE_PREVIEW_PORT || 4174);
 
 module.exports = async () => {
   if (process.env.SNAKE_BASE_URL) {

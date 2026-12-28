@@ -39,7 +39,7 @@ export function availableMarks(party, players = []) {
 const roleShort = {
   citizen: "Мир", child: "Дит", mafia: "Маф", boss: "Босс", commissioner: "Ком",
   sergeant: "Серж", doctor: "Врач", maniac: "Ман", hooligan: "Хул", lawyer: "Адв",
-  sheriff: "Шер", guard: "Охр", ninja: "Нин", samurai: "Сам", yakuza: "Як",
+  sheriff: "Шер", guard: "Тело", ninja: "Нин", samurai: "Сам", yakuza: "Як",
 };
 export const markStorageKey = (id) => `snakepit-player-marks-v1:${id}`;
 
