@@ -2,7 +2,9 @@ import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
 import { nameKey } from "./nicknames.js";
 import { playerFaction, reconcileChildren } from "./player-marks.js";
-import { linkPartyTools, partyIdPattern, readPartyLocation, savePartyLocation } from "./tool-location.js";
+import {
+  linkPartyTools, partyIdPattern, readPartyLocation, restoredLiveSelection, saveLiveSelection, savePartyLocation,
+} from "./tool-location.js";
 import {
   apiBase, isTwilight, moscowDate, node, playerRoles, playerStatuses, renderPartyContext, showText,
 } from "./tool-elements.js";
@@ -200,7 +202,7 @@ const emptyCatalogue = {
 
 let overview = null;
 let party = null;
-let manualId = selection.id;
+let manualId = selection.id || (mode === "log" ? restoredLiveSelection() : "");
 let revealPending = true;
 
 function revealResult() {
@@ -449,6 +451,7 @@ function choose(id) {
   if (!id) turn = "";
   selectParty(next || "");
   savePartyLocation(live ? "" : manualId, turn);
+  if (live) saveLiveSelection(manualId);
   render();
   refreshNow();
 }
@@ -499,22 +502,10 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
     suspended = false;
-    if (live) {
-      manualId = input.value = "";
-      input.removeAttribute("aria-invalid");
-      showText(inputStatus, "");
-      for (const option of element.querySelectorAll('input[type="checkbox"]')) {
-        option.checked = option.defaultChecked;
-      }
-      const rosterToggle = element.querySelector(".party-roster__toggle");
-      if (rosterToggle.getAttribute("aria-expanded") === "false") rosterToggle.click();
-      revealPending = true;
-      selectParty("");
-      render();
-    }
     syncVisibility();
   }
 });
+if (live) saveLiveSelection(manualId);
 selectParty(manualId, selection.turn);
 input.value = manualId;
 render();

@@ -224,7 +224,8 @@ test("news scrolling and expansion remain responsive", async ({ page }) => {
     .locator("[data-news-card]")
     .filter({ hasText: "Сумерки. Сага: Рассвет" });
   const toggle = firstCard.locator(".news-card__toggle");
-  await firstCard.locator(".news-card__title").click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -265,6 +266,9 @@ test("the newest marathon card and birthday avatars work in both themes", async 
     lightSources.push(await avatar.evaluate((img) => img.currentSrc));
   }
 
+  await expect(marathon.locator("[data-news-details]")).toHaveAttribute("aria-hidden", "false");
+  await marathon.locator(".news-card__toggle").click();
+  await expect(marathon.locator("[data-news-details]")).toHaveAttribute("aria-hidden", "true");
   await marathon.locator(".news-card__toggle").click();
   await expect(marathon.locator("[data-news-details]")).toHaveAttribute("aria-hidden", "false");
   await expect(marathon.locator(".news-card__body")).toContainText("марафон из 20 партий");
@@ -306,10 +310,11 @@ test("wrapped news cards leave space for the description at intermediate widths"
     expect(overlappingCards, `news card layout at ${width}px`).toEqual([]);
 
     const toggle = cards.first().locator(".news-card__toggle");
-    await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
   }
 });
 

@@ -22,6 +22,38 @@ export function savePartyLocation(id, turn) {
   if (url.href !== location.href) history.replaceState(history.state, "", url);
 }
 
+// The live log starts in automatic mode on a fresh visit or reload. Preserve
+// a manual choice when the browser restores this particular history entry.
+export function saveLiveSelection(id) {
+  history.replaceState({ ...history.state, snakeLiveParty: id }, "");
+}
+
+export function restoredLiveSelection() {
+  const navigation = performance.getEntriesByType("navigation")[0];
+  const id = navigation?.type === "back_forward" ? history.state?.snakeLiveParty : "";
+  return typeof id === "string" && partyIdPattern.test(id) ? id : "";
+}
+
+const directoryBack = document.querySelector(".tools-back");
+directoryBack?.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+      event.shiftKey || event.altKey || history.length < 2 || !document.referrer) return;
+  const referrer = new URL(document.referrer);
+  const destination = new URL(directoryBack.href);
+  if (referrer.origin !== location.origin || referrer.pathname !== destination.pathname ||
+      destination.origin !== location.origin) return;
+
+  // Where available, verify the preceding entry before traversing history.
+  const navigation = window.navigation;
+  if (navigation?.currentEntry && navigation.entries) {
+    const previous = navigation.entries().find((entry) => entry.index === navigation.currentEntry.index - 1);
+    if (!previous?.url || previous.url !== referrer.href) return;
+  } else if (performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
+
+  event.preventDefault();
+  history.back();
+});
+
 export function linkPartyTools(id, turn) {
   const search = new URLSearchParams();
   setPartyParams(search, id, turn);

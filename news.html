@@ -197,7 +197,7 @@
         <h1 id="news-title">Новости</h1>
 
         <div class="news-list" aria-label="Список новостей">
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media news-card__media--adaptive">
               <img
                 src="assets/responsive/news-320/news-avatar-ggzl.webp"
@@ -217,18 +217,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2026-12-18">18.12.2026</time>
-                <h2 class="news-card__title">Марафон ГГЗЛ</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Марафон ГГЗЛ</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-ggzl-details"
+                    aria-label="Свернуть описание новости «Марафон ГГЗЛ»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-ggzl-details"
-                  aria-label="Развернуть описание новости «Марафон ГГЗЛ»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   «Змеиное логово» и «Город Грехов» объединились для проведения марафона на Сумеречном переулке.
                 </p>
@@ -238,8 +240,7 @@
               class="news-card__details"
               id="news-card-ggzl-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
@@ -259,7 +260,7 @@
             </div>
           </article>
 
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media news-card__media--adaptive">
               <img
                 src="assets/responsive/news-320/news-avatar-birthday.webp"
@@ -279,18 +280,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2026-12-06">06.12.2026</time>
-                <h2 class="news-card__title">Змеиному логову — год!</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Змеиному логову — год!</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-birthday-details"
+                    aria-label="Свернуть описание новости «Змеиному логову — год!»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-birthday-details"
-                  aria-label="Развернуть описание новости «Змеиному логову — год!»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   Первый день рождения клана отметили двумя конкурсами на Сумеречном переулке.
                 </p>
@@ -300,8 +303,7 @@
               class="news-card__details"
               id="news-card-birthday-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
@@ -329,7 +331,7 @@
             </div>
           </article>
 
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media">
               <img
                 data-theme-src-light="news-avatar-5-light"
@@ -348,18 +350,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2026-08-20">20.08.2026</time>
-                <h2 class="news-card__title">Эта Сумэрки. Сага: Рассвет 2</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Эта Сумэрки. Сага: Рассвет 2</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-5-details"
+                    aria-label="Свернуть описание новости «Эта Сумэрки. Сага: Рассвет 2»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-5-details"
-                  aria-label="Развернуть описание новости «Эта Сумэрки. Сага: Рассвет 2»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   «Змеиное логово» вернулось на Сумеречный переулок с марафоном из 17 партий.
                 </p>
@@ -369,8 +373,7 @@
               class="news-card__details"
               id="news-card-5-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
@@ -394,7 +397,7 @@
             </div>
           </article>
 
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media">
               <img
                 data-theme-src-light="news-avatar-4-light"
@@ -413,18 +416,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2026-04-01">01.04.2026</time>
-                <h2 class="news-card__title">Сумерки. Сага: Рассвет</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Сумерки. Сага: Рассвет</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-0-details"
+                    aria-label="Свернуть описание новости «Сумерки. Сага: Рассвет»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-0-details"
-                  aria-label="Развернуть описание новости «Сумерки. Сага: Рассвет»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   Клан «Змеиное логово» провёл марафон из 15 партий на Сумеречном переулке
                 </p>
@@ -434,8 +439,7 @@
               class="news-card__details"
               id="news-card-0-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
@@ -461,7 +465,7 @@
             </div>
           </article>
 
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media">
               <img
                 data-theme-src-light="news-avatar-3-light"
@@ -480,18 +484,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2026-01-25">25.01.2026</time>
-                <h2 class="news-card__title">Рывок. Атака. Победа.</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Рывок. Атака. Победа.</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-1-details"
+                    aria-label="Свернуть описание новости «Рывок. Атака. Победа.»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-1-details"
-                  aria-label="Развернуть описание новости «Рывок. Атака. Победа.»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   Клан «Змеиное логово» провёл мини-турнир «Рывок. Атака. Победа.»
                 </p>
@@ -501,8 +507,7 @@
               class="news-card__details"
               id="news-card-1-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
@@ -523,7 +528,7 @@
             </div>
           </article>
 
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media">
               <img
                 data-theme-src-light="news-avatar-2-light"
@@ -542,18 +547,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2025-12-24">24.12.2025</time>
-                <h2 class="news-card__title">Новогодний марафон</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Новогодний марафон</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-2-details"
+                    aria-label="Свернуть описание новости «Новогодний марафон»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-2-details"
-                  aria-label="Развернуть описание новости «Новогодний марафон»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   Клан «Змеиное логово» провёл Новогодний марафон на Сумеречном переулке
                 </p>
@@ -563,8 +570,7 @@
               class="news-card__details"
               id="news-card-2-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
@@ -586,7 +592,7 @@
             </div>
           </article>
 
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media">
               <img
                 data-theme-src-light="news-avatar-1-light"
@@ -605,18 +611,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2025-12-10">10.12.2025</time>
-                <h2 class="news-card__title">Турнир дуэлянтов II</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Турнир дуэлянтов II</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-3-details"
+                    aria-label="Свернуть описание новости «Турнир дуэлянтов II»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-3-details"
-                  aria-label="Развернуть описание новости «Турнир дуэлянтов II»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   Клан «Змеиное логово» провёл свой первый неофициальный турнир.
                 </p>
@@ -626,8 +634,7 @@
               class="news-card__details"
               id="news-card-3-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
@@ -658,7 +665,7 @@
             </div>
           </article>
 
-          <article class="news-card" data-news-card>
+          <article class="news-card is-expanded" data-news-card>
             <div class="news-card__media">
               <img
                 data-theme-src-light="news-avatar-0-light"
@@ -677,18 +684,20 @@
             <div class="news-card__intro">
               <div class="news-card__headline">
                 <time class="news-card__kicker" datetime="2025-12-06">06.12.2025</time>
-                <h2 class="news-card__title">Я родился! ©</h2>
+                <div class="news-card__title-row">
+                  <h2 class="news-card__title">Я родился! ©</h2>
+                  <button
+                    class="news-card__toggle"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="news-card-4-details"
+                    aria-label="Свернуть описание новости «Я родился! ©»"
+                  >
+                    <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
               <div class="news-card__meta">
-                <button
-                  class="news-card__toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="news-card-4-details"
-                  aria-label="Развернуть описание новости «Я родился! ©»"
-                >
-                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
-                </button>
                 <p class="news-card__subtitle">
                   Клан «Змеиное логово» был официально зарегистрирован.
                 </p>
@@ -698,8 +707,7 @@
               class="news-card__details"
               id="news-card-4-details"
               data-news-details
-              aria-hidden="true"
-              inert
+              aria-hidden="false"
             >
               <div class="news-card__body">
                 <p>
