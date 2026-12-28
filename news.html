@@ -198,7 +198,69 @@
 
         <div class="news-list" aria-label="Список новостей">
           <article class="news-card" data-news-card>
-            <div class="news-card__media">
+            <div class="news-card__media news-card__media--adaptive">
+              <img
+                src="assets/responsive/news-320/news-avatar-ggzl.webp"
+                srcset="
+                  assets/responsive/news-160/news-avatar-ggzl.webp 160w,
+                  assets/responsive/news-224/news-avatar-ggzl.webp 224w,
+                  assets/responsive/news-320/news-avatar-ggzl.webp 320w
+                "
+                sizes="(max-width: 560px) 112px, 122px"
+                width="320"
+                height="320"
+                decoding="async"
+                fetchpriority="high"
+                alt=""
+              />
+            </div>
+            <div class="news-card__intro">
+              <div class="news-card__headline">
+                <time class="news-card__kicker" datetime="2026-12-18">18.12.2026</time>
+                <h2 class="news-card__title">Марафон ГГЗЛ</h2>
+              </div>
+              <div class="news-card__meta">
+                <button
+                  class="news-card__toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="news-card-ggzl-details"
+                  aria-label="Развернуть описание новости «Марафон ГГЗЛ»"
+                >
+                  <span class="news-card__toggle-icon" aria-hidden="true"></span>
+                </button>
+                <p class="news-card__subtitle">
+                  «Змеиное логово» и «Город Грехов» объединились для проведения марафона на Сумеречном переулке.
+                </p>
+              </div>
+            </div>
+            <div
+              class="news-card__details"
+              id="news-card-ggzl-details"
+              data-news-details
+              aria-hidden="true"
+              inert
+            >
+              <div class="news-card__body">
+                <p>
+                  В честь Международного дня Пино-нуар мы вместе с «Городом Грехов» провели марафон из 20 партий на Сумеречном переулке.
+                  Участники упорно боролись за призовые места, сохраняя при этом дружескую атмосферу.
+                  Спасибо всем, кто присоединился к марафону, а победителей поздравляем с заслуженными призами!
+                </p>
+                <p class="news-card__more">
+                  <a
+                    href="https://www.mafiaonline.ru/forum/viewtopic.php?id=534573"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Марафон ГГЗЛ на форуме</a
+                  >
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="news-card" data-news-card>
+            <div class="news-card__media news-card__media--adaptive">
               <img
                 src="assets/responsive/news-320/news-avatar-birthday.webp"
                 srcset="
@@ -209,8 +271,8 @@
                 sizes="(max-width: 560px) 112px, 122px"
                 width="320"
                 height="320"
+                loading="lazy"
                 decoding="async"
-                fetchpriority="high"
                 alt=""
               />
             </div>

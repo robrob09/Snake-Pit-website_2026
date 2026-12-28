@@ -136,6 +136,7 @@ test("drawer keeps one stationary toggle and keeps focus in the header and menu 
 });
 
 test("header links navigate while the drawer is open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/index.html", { waitUntil: "load" });
   const drawer = page.locator(".side-menu");
   const teamLink = page.locator('.site-header a[href="#team"]');

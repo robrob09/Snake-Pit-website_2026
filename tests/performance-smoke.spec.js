@@ -244,6 +244,48 @@ test("news scrolling and expansion remain responsive", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("the newest marathon card and birthday avatars work in both themes", async ({ page }) => {
+  const errors = collectPageErrors(page);
+  await page.addInitScript(() => localStorage.setItem("theme", "light"));
+  await page.goto("/news.html", { waitUntil: "load" });
+
+  const cards = page.locator("[data-news-card]");
+  const marathon = cards.first();
+  await expect(marathon.locator("h2")).toHaveText("Марафон ГГЗЛ");
+  await expect(marathon.locator("time")).toHaveAttribute("datetime", "2026-12-18");
+  await expect(cards.nth(1).locator("h2")).toHaveText("Змеиному логову — год!");
+
+  const avatars = page.locator(".news-card__media--adaptive img");
+  await expect(avatars).toHaveCount(2);
+  const lightSources = [];
+  for (const avatar of await avatars.all()) {
+    await avatar.scrollIntoViewIfNeeded();
+    await expect.poll(() => avatar.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    expect(await avatar.evaluate((img) => getComputedStyle(img).filter)).not.toContain("saturate(");
+    lightSources.push(await avatar.evaluate((img) => img.currentSrc));
+  }
+
+  await marathon.locator(".news-card__toggle").click();
+  await expect(marathon.locator("[data-news-details]")).toHaveAttribute("aria-hidden", "false");
+  await expect(marathon.locator(".news-card__body")).toContainText("марафон из 20 партий");
+  await expect(marathon.getByRole("link", { name: "Марафон ГГЗЛ на форуме" })).toBeVisible();
+  await marathon.locator(".news-card__toggle").click();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator("[data-theme-toggle]").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  for (const [i, avatar] of (await avatars.all()).entries()) {
+    await expect.poll(() => avatar.evaluate((img) => getComputedStyle(img).filter)).toContain("brightness(1.12)");
+    expect(await avatar.evaluate((img) => img.currentSrc)).toBe(lightSources[i]);
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const avatar of await avatars.all()) {
+    expect(await avatar.evaluate((img) => getComputedStyle(img).filter)).toContain("saturate(0.78)");
+  }
+  expect(errors).toEqual([]);
+});
+
 test("wrapped news cards leave space for the description at intermediate widths", async ({ page }) => {
   for (const width of [521, 561, 768]) {
     await page.setViewportSize({ width, height: 844 });
@@ -277,7 +319,8 @@ test("same-page anchors, Back/Forward, and cross-page navigation stay predictabl
   const errors = collectPageErrors(page);
   await page.goto("/index.html#top", { waitUntil: "load" });
 
-  await page.locator('.site-header a[href="#rules"]').click();
+  await clickMenuToggle(page);
+  await page.locator('.side-menu a[href="#rules"]').click();
   await expect(page).toHaveURL(/#rules$/);
   await expect.poll(async () => {
     const ruleOffset = await page.locator("#rules").evaluate((element) => {
@@ -577,9 +620,13 @@ test("inner pages expose their current menu item and use native page links", asy
     await expect(activeLinks).toHaveCount(1);
     await expect(activeLinks).toHaveText(itemText);
     await expect(activeLinks).toHaveAttribute("aria-current", current);
-    await expect(page.getByRole("banner").getByRole("link", { name: "Наши разработки" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("link", { name: "Наши разработки" })).toBeHidden();
+    await clickMenuToggle(page);
+    await expect(page.locator('.side-menu a[href="developments.html"]')).toBeVisible();
+    await page.keyboard.press("Escape");
   }
 
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/news.html", { waitUntil: "load" });
   await page.evaluate(() => {
     window.addEventListener("click", (event) => {

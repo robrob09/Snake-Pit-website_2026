@@ -78,6 +78,11 @@ async function chooseMark(control, value) {
   await control.locator("..").getByRole("menuitemradio", { name: labels[value] }).click();
 }
 
+async function openDevelopmentsMenuLink(page) {
+  await page.locator(".menu-toggle").click();
+  return page.locator('.side-menu a[href^="developments.html"]');
+}
+
 test("lists the tools without opening or polling a party and links back from a separate HTML page", async ({ page }) => {
   const calls = [];
   const errors = [];
@@ -104,7 +109,8 @@ test("lists the tools without opening or polling a party and links back from a s
     await expect(page.getByText(content, { exact: true })).toBeVisible();
     await expect(page.locator("[data-party-tool]")).toHaveCount(1);
     await expect(page.getByRole("navigation", { name: "Инструменты партии" })).toHaveCount(0);
-    await expect(page.getByRole("banner").getByRole("link", { name: "Наши разработки" })).toBeVisible();
+    await expect(await openDevelopmentsMenuLink(page)).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.getByRole("main").getByRole("link", { name: "Наши разработки" }).click();
     await expect(page).toHaveURL(/\/developments\.html(?:\?.*)?$/);
     // Visit the directory afresh to check that each tool has its own auto-selection.
@@ -153,7 +159,7 @@ test("tool links, the developments page and browser navigation preserve the part
   await expect(turnPicker).toHaveText("Ход 1");
 
   state = { catalogue: [{ ...parties[1], id: "103" }, parties[1]], calcId: "103", freezeId: "103", hp: 12 };
-  await page.getByRole("banner").getByRole("link", { name: "Наши разработки" }).click();
+  await (await openDevelopmentsMenuLink(page)).click();
   await expect(page).toHaveURL(/\/developments\.html\?party=101&turn=day%3A1$/);
   await page.getByRole("link", { name: "Калькулятор Сумрака" }).click();
   await expect(page.getByRole("cell", { name: "12", exact: true })).toBeVisible();
@@ -907,7 +913,12 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 1280, height: 720 
       await openTool(page, name);
       await settle(page);
       await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
-      await expect(page.getByRole("banner").getByRole("link", { name: "Наши разработки" })).toBeVisible();
+      if (viewport.width <= 680) {
+        await expect(await openDevelopmentsMenuLink(page)).toBeVisible();
+        await page.keyboard.press("Escape");
+      } else {
+        await expect(page.getByRole("banner").getByRole("link", { name: "Наши разработки" })).toBeVisible();
+      }
       await expect(navigation).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     }
