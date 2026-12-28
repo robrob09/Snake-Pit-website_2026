@@ -185,6 +185,7 @@ const element = document.querySelector("[data-party-tool]");
 const mode = element.dataset.partyTool;
 const turnControl = element.querySelector("[data-turn-control]");
 const turnSelect = element.querySelector("[data-turn-select]");
+const autoFollow = element.querySelector("[data-auto-follow]");
 const updateTurns = turnSelect && enhancePartySelect(turnSelect);
 const panel = {
   element,
@@ -203,6 +204,8 @@ const emptyCatalogue = {
 let overview = null;
 let party = null;
 let manualId = selection.id || (mode === "log" ? restoredLiveSelection() : "");
+let following = !manualId && !selection.turn;
+if (autoFollow) autoFollow.checked = following;
 let revealPending = true;
 
 function revealResult() {
@@ -293,7 +296,7 @@ function renderCatalogue() {
   const advance = !current && catalogue?.status === "ready" && (
     live ? live.canAdvance() : party?.is_over || toolUnavailable
   );
-  if (!manualId && parties.length && (!party || advance)) {
+  if (following && !manualId && parties.length && (!party || advance)) {
     current = firstParty(parties);
     selectParty(current.id);
   }
@@ -443,7 +446,10 @@ function refreshNow() {
 
 function choose(id) {
   revealPending = true;
+  if (id !== manualId || !id) turn = "";
   manualId = id;
+  following = !id;
+  if (autoFollow) autoFollow.checked = following;
   input.value = id;
   input.removeAttribute("aria-invalid");
   showText(inputStatus, "");
@@ -476,12 +482,38 @@ form.addEventListener("submit", (event) => {
 turnSelect?.addEventListener("change", () => {
   revealPending = true;
   turn = turnSelect.value;
-  if (turn && !manualId) {
+  if (autoFollow) {
+    if (!turn && following === false && !party?.is_over) {
+      autoFollow.checked = true;
+      choose("");
+      return;
+    }
+    following = false;
+    autoFollow.checked = false;
+  }
+  if (!manualId && party) {
     manualId = party.id;
     input.value = manualId;
   }
   savePartyLocation(manualId, turn);
   render();
+});
+
+autoFollow?.addEventListener("change", () => {
+  if (autoFollow.checked) {
+    turn = "";
+    choose("");
+  } else {
+    following = false;
+    if (party) {
+      manualId = party.id;
+      input.value = manualId;
+      const data = toolResponse()?.data;
+      turn = data?.upcoming?.id || data?.turns?.at(-1)?.id || turn;
+      savePartyLocation(manualId, turn);
+    }
+    render();
+  }
 });
 
 function syncVisibility() {

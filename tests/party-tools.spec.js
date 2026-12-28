@@ -2,6 +2,35 @@ const { expect, test } = require("@playwright/test");
 const { AxeBuilder } = require("@axe-core/playwright");
 const cors = { "Access-Control-Allow-Origin": "*" };
 
+test("freeze auto-follow resumes after selecting an older turn", async ({ page }) => {
+  await page.clock.install();
+  let latest = 2;
+  await page.route("**/api/v1/overview*", (route) => {
+    const data = result(new URL(route.request().url()));
+    data.freeze.data.turns = Array.from({ length: latest }, (_, index) => ({
+      id: `day:${index + 1}`, first: index + 1, last: index + 1, kind: "day",
+      view: freezeView(`Цель ${index + 1}`),
+    }));
+    data.freeze.data.current = freezeView(`Цель ${latest}`);
+    return route.fulfill({ headers: cors, json: data });
+  });
+  await page.goto("/freeze.html");
+  const follow = page.getByRole("checkbox", { name: "Автопереход" });
+  const turn = page.getByRole("combobox", { name: "Ход", exact: true });
+  await expect(follow).toBeChecked();
+  await turn.click();
+  await page.getByRole("option", { name: "Ход 1", exact: true }).click();
+  await expect(follow).not.toBeChecked();
+  latest = 3;
+  await page.clock.fastForward(650);
+  await expect(page.getByText("Цель 1", { exact: true })).toBeVisible();
+  await follow.check();
+  await expect(page.getByText("Цель 3", { exact: true })).toBeVisible();
+  latest = 4;
+  await page.clock.fastForward(650);
+  await expect(page.getByText("Цель 4", { exact: true })).toBeVisible();
+});
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/parties/*/log*", (route) => {
     const url = new URL(route.request().url());
