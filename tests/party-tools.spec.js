@@ -582,7 +582,29 @@ test("calculator updates lives without replacing rows or exposing mark controls"
   await expect(row.locator("button")).toHaveCount(0);
 });
 
+// Read browser-computed sRGB channels even when CSS uses color-mix().
+function darkDepartureContrast(elements) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const luminance = (color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, (value) => {
+      const component = value / 255;
+      return component <= 0.04045 ? component / 12.92 : ((component + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  return elements.map((row) => {
+    const bg = luminance(getComputedStyle(row).backgroundColor);
+    const text = row.querySelector(".party-calc-player__name, .party-roster__details strong");
+    const ink = luminance(getComputedStyle(text).color);
+    return { status: row.dataset.status, bg, contrast: (ink + 0.05) / (bg + 0.05) };
+  });
+}
+
 test("calculator uses the desktop two-column table, departure symbols and full-row role colors", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
   await page.setViewportSize({ width: 390, height: 844 });
   const players = [
     { name: "Живой игрок", role: "", hp: 17, status: "alive" },
@@ -615,6 +637,9 @@ test("calculator uses the desktop two-column table, departure symbols and full-r
   expect(styles[0].font).toBe("normal");
   expect(styles.slice(1).every(({ font }) => font === "italic")).toBe(true);
   expect(new Set(styles.slice(2, 6).map(({ background }) => background)).size).toBe(4);
+  const [alive, , jailed] = await rows.evaluateAll(darkDepartureContrast);
+  expect(jailed.bg).toBeGreaterThan(alive.bg);
+  expect(jailed.contrast).toBeGreaterThanOrEqual(4.5);
   await rows.first().locator(".party-hp").click();
   await expect(table.locator("button, [role=menu]")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -1281,4 +1306,105 @@ test("a malformed catalogue row or date does not stop loading valid logs", async
   await page.goto("/party.html");
   await expect(page.getByText("Лог 102")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+
+test("important-only counts a whisper highlighted by a later phase while reading history", async ({ page }) => {
+  await page.clock.install();
+  await mockOverview(page);
+  const rows = Array.from({ length: 80 }, (_, i) =>
+    ({ clock: "14:20", kind: "chat", actor: "Анна", text: `Проверка ${i}`, important: true }));
+  rows.push({ clock: "14:21", kind: "whisper", actor: "Вера", text: "Шёпот" });
+  let reset = false;
+  await page.route("**/api/v1/parties/102/log*", (route) => {
+    const after = Number(new URL(route.request().url()).searchParams.get("after"));
+    return route.fulfill({ headers: cors, json: {
+      status: "ready", party: { id: "102", street: waiting, is_over: false },
+      messages: reset ? rows : rows.slice(after), count: rows.length, players: [],
+      revision: (reset ? "b" : "a").repeat(64), reset,
+    } });
+  });
+  await page.goto("/party.html");
+  const stream = page.locator("[data-live-scroll]");
+  await expect(stream.getByRole("listitem")).toHaveCount(rows.length);
+  await page.getByRole("checkbox", { name: "Только важные" }).check();
+  await stream.evaluate((element) => { element.scrollTop = 90; });
+  rows.at(-1).important = true;
+  rows.push({ clock: "14:22", kind: "phase", text: "Наступил день." });
+  reset = true;
+  await page.clock.fastForward(1100);
+  await expect(stream.getByRole("listitem")).toHaveCount(81);
+  await expect(page.getByRole("button", { name: "К новым сообщениям (1)" })).toBeVisible();
+  expect(await stream.evaluate((element) => element.scrollTop)).toBe(90);
+});
+
+test("important-only follows live updates without changing the log cursor or roster", async ({ page }) => {
+  await page.setViewportSize({ width: 420, height: 640 });
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await mockOverview(page);
+  let rows = [{ clock: "14:20", kind: "chat", actor: "Анна", text: "Добрый день!" }];
+  const cursors = [];
+  await page.route("**/api/v1/parties/102/log*", (route) => {
+    const after = Number(new URL(route.request().url()).searchParams.get("after"));
+    cursors.push(after);
+    return route.fulfill({ headers: cors, json: {
+      status: "ready", party: { id: "102", street: waiting, is_over: false },
+      messages: rows.slice(after), count: rows.length, revision: "a".repeat(64), reset: false,
+      players: [{ nickname: "Борис", status: "jailed", freeze: "clear" },
+        { nickname: "Вера", status: "alive", freeze: "unknown" }],
+    } });
+  });
+  await page.goto("/party.html");
+  const option = page.getByRole("checkbox", { name: "Только важные" });
+  await expect(option).not.toBeChecked();
+  const ordinary = page.getByText("Добрый день!", { exact: false });
+  await expect(ordinary).toBeVisible();
+  await option.check();
+  await expect(ordinary).toBeHidden();
+  await expect(page.locator("[data-no-important]")).toBeVisible();
+  rows.push({ clock: "14:21", kind: "chat", actor: "Вера", text: "я ком", important: true });
+  const result = page.locator(".party-live__message--important");
+  await expect(result).toHaveText(/я ком/);
+  await expect(result).toBeVisible();
+  await expect(page.locator("[data-no-important]")).toBeHidden();
+  await expect(page.locator('[data-status="jailed"]')).toContainText("В тюрьме");
+  await option.uncheck();
+  await expect(ordinary).toBeVisible();
+  expect(cursors).toContain(1);
+  const [ink, plain] = await page.locator("[data-live-messages] li").evaluateAll((items) =>
+    items.map((item) => getComputedStyle(item).color));
+  expect(ink).not.toBe(plain);
+  const roster = page.locator("[data-live-players] li");
+  const colors = await roster.evaluateAll(darkDepartureContrast);
+  const jailed = colors.find((row) => row.status === "jailed");
+  const alive = colors.find((row) => row.status === "alive");
+  expect(jailed.bg).toBeGreaterThan(alive.bg);
+  expect(jailed.contrast).toBeGreaterThanOrEqual(4.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(420);
+});
+
+test("copies only active freeze recipients and preserves nickname spaces on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (value) => { window.copied = value; } } });
+  });
+  await page.route("**/api/v1/overview*", (route) => {
+    const data = result(new URL(route.request().url()));
+    data.freeze.data.current = {
+      ...freezeView("Gagarin65"), unique: false, possible: [{ name: "flop" }, { name: "Два слова" },
+        { name: "gagarin65" }, { name: "Мог погибнуть", reason: "death" }],
+      previous: [{ name: "Ушёл", reason: "jail" }],
+    };
+    return route.fulfill({ headers: cors, json: data });
+  });
+  await page.goto("/freeze.html");
+  const line = page.getByRole("textbox", { name: "Адресаты мороза" });
+  await expect(line).toHaveValue("to[Gagarin65] to[flop] to[Два слова]");
+  await page.getByRole("button", { name: "Скопировать адресатов" }).click();
+  expect(await page.evaluate(() => window.copied)).toBe("to[Gagarin65] to[flop] to[Два слова]");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect(page.locator(".party-freeze-group li")).toHaveCount(6);
+  await page.getByRole("combobox", { name: "Ход", exact: true }).click();
+  await page.getByRole("option", { name: "Ход 1", exact: true }).click();
+  await expect(line).toHaveValue("to[Вера]");
 });

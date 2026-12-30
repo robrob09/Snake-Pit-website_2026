@@ -60,7 +60,7 @@ function appendFromSnapshot(messages, displayed) {
   const keepsPrefix = messages.length >= displayed.length && displayed.every((row, index) => {
     const next = messages[index];
     return row.clock === next.clock && row.kind === next.kind && row.actor === next.actor && row.text === next.text &&
-      row.target === next.target && row.value === next.value;
+      row.target === next.target && row.value === next.value && !!row.important === !!next.important;
   });
   return {
     count: messages.length,
@@ -115,8 +115,9 @@ export function createLogSource() {
         !Array.isArray(data.party.events)) {
       throw new Error(`Party snapshot HTTP ${response.status}`);
     }
-    const messages = data.party.events.map(({ clock = "", kind, actor = "", text, target, value }) =>
-      ({ clock, kind, actor, text, target: target || undefined, value: value ?? undefined }));
+    const important = new Set(data.party.important_rows || []);
+    const messages = data.party.events.map(({ clock = "", kind, actor = "", text, target, value }, index) =>
+      ({ clock, kind, actor, text, target: target || undefined, value: value ?? undefined, important: important.has(index) }));
     return {
       status: data.status,
       party: data.party,

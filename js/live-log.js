@@ -52,6 +52,7 @@ function moveHighlights({ text, kind, actor, target }) {
 function messageRow(message) {
   const row = node("li");
   row.className = "party-live__message";
+  if (message.important) row.classList.add("party-live__message--important");
   if (message.kind === "turn") row.classList.add("party-live__message--turn");
   else if (message.actor && chatKinds.has(message.kind)) {
     row.classList.add("party-live__message--chat");
@@ -156,6 +157,8 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   const load = createLogSource();
   const find = (selector) => panel.element.querySelector(selector);
   const stream = find("[data-live-scroll]");
+  const importantOnly = find("[data-important-only]");
+  const emptyFilter = find("[data-no-important]");
   const messages = find("[data-live-messages]");
   const roster = find("[data-live-roster]");
   const players = find("[data-live-players]");
@@ -180,6 +183,7 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   let partyKey = "";
   let rosterKey = "";
   let unread = 0;
+  let importantCount = 0;
   let failures = 0;
   let timer;
   let request;
@@ -229,6 +233,16 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
     stream.scrollTop = stream.scrollHeight;
     syncJump();
   }
+
+  function syncFilter() {
+    messages.toggleAttribute("data-filtered", importantOnly.checked);
+    emptyFilter.hidden = !importantOnly.checked || !displayed.length || importantCount > 0;
+  }
+
+  importantOnly.addEventListener("change", () => {
+    syncFilter();
+    scrollToEnd();
+  });
 
   stream.addEventListener("scroll", syncJump, { passive: true });
   jump.addEventListener("click", () => {
@@ -293,23 +307,32 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
     if (!data.reset && !data.messages.length) return;
     const follow = stream.hidden || nearEnd();
     const previousCount = displayed.length;
+    const previousVisible = importantOnly.checked ? importantCount : previousCount;
     const previousPosition = previousCount && !follow ? stream.scrollTop : 0;
     if (data.reset) {
       messages.replaceChildren();
       displayed = [];
+      importantCount = 0;
     }
     if (data.messages.length) {
       const batch = document.createDocumentFragment();
-      for (const message of data.messages) batch.append(messageRow(message));
+      for (const message of data.messages) {
+        batch.append(messageRow(message));
+        if (message.important) importantCount++;
+        displayed.push(message);
+      }
       messages.append(batch);
-      displayed = displayed.concat(data.messages);
     }
+    syncFilter();
     stream.hidden = !data.count;
     if (!previousCount && data.count) onFirstMessages();
     if (follow) scrollToEnd();
     else {
       if (data.reset || !previousCount) stream.scrollTop = previousPosition;
-      if (previousCount) unread += data.reset ? Math.max(0, data.count - previousCount) : data.messages.length;
+      // The next phase can promote an earlier whisper while adding no new
+      // important rows at the tail. Compare the visible counts across resets.
+      const visibleCount = importantOnly.checked ? importantCount : displayed.length;
+      unread = Math.max(0, unread + visibleCount - previousVisible);
       syncJump();
     }
   }
@@ -356,7 +379,7 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
     lastRoster = null;
     if (id && !markCache.has(id)) markCache.set(id, readMarks(id));
     playerMarks = id ? markCache.get(id) : Object.create(null);
-    unread = failures = advanceAfter = 0;
+    unread = importantCount = failures = advanceAfter = 0;
     displayed = [];
     revision = rosterKey = partyKey = "";
     missing = finished = false;

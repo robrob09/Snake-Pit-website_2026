@@ -168,3 +168,38 @@ test("drawer locks background scroll only while open and restores its position",
   await page.mouse.wheel(0, 640);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeOpen);
 });
+
+test("drawer footer scrolls with the links on short viewports", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 360 });
+  await page.goto("/index.html", { waitUntil: "load" });
+  await openMenu(page);
+  const drawer = page.locator(".side-menu");
+  const footer = drawer.locator(".side-menu__footer");
+  const measure = () => drawer.evaluate((element) => {
+    const footerElement = element.querySelector(".side-menu__footer");
+    return {
+      scrollTop: element.scrollTop,
+      bottom: element.getBoundingClientRect().bottom,
+      footerTop: footerElement.getBoundingClientRect().top,
+      footerBottom: footerElement.getBoundingClientRect().bottom,
+    };
+  });
+
+  await expect.poll(async () => (await measure()).scrollTop).toBe(0);
+  const initial = await measure();
+  expect(initial.footerTop).toBeGreaterThanOrEqual(initial.bottom);
+  await drawer.hover();
+  await page.mouse.wheel(0, 1000);
+  await expect.poll(async () => (await measure()).footerBottom).toBeLessThanOrEqual(initial.bottom);
+  await expect(footer).toBeInViewport();
+
+  await closeMenu(page);
+  await openMenu(page);
+  await expect.poll(async () => (await measure()).scrollTop).toBe(0);
+
+  await page.setViewportSize({ width: 900, height: 1000 });
+  await expect(footer).toBeInViewport();
+  const tall = await measure();
+  expect(tall.footerBottom).toBeLessThan(tall.bottom);
+  expect(tall.footerBottom).toBeGreaterThan(tall.bottom - 30);
+});

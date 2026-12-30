@@ -644,6 +644,7 @@ import { resolveThemeAsset } from "./theme-assets.js";
 
     syncHeaderHeight();
     updateActiveNav();
+    sideMenu.scrollTop = 0;
     lockBodyScroll();
     menuOpener = menuToggle;
     menuIsOpen = true;
@@ -858,7 +859,7 @@ import { resolveThemeAsset } from "./theme-assets.js";
           event.key === "End" ||
           event.key === " ") &&
         !targetIsInteractive &&
-        (!(event.target instanceof Element) || !event.target.closest(".side-menu__nav"))
+        (!(event.target instanceof Element) || !event.target.closest(".side-menu"))
       ) {
         event.preventDefault();
       }

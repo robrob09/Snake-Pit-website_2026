@@ -148,6 +148,37 @@ function freezeGroup(container, title, players, kind, previous = false) {
   container.append(group);
 }
 
+function freezeAddresses(container, view) {
+  const names = new Map();
+  for (const { name, reason } of [...view.confirmed, ...view.possible]) {
+    if (name && !reason && !names.has(nameKey(name))) names.set(nameKey(name), name);
+  }
+  if (!names.size || view.departure_snapshot) return;
+  const row = node("div");
+  row.className = "party-addresses";
+  const line = node("input");
+  line.readOnly = true;
+  line.setAttribute("aria-label", "Адресаты мороза");
+  line.value = [...names.values()].map((name) => `to[${name}]`).join(" ");
+  line.addEventListener("click", () => line.select());
+  const copy = node("button", "Копировать");
+  copy.type = "button";
+  copy.className = "party-button";
+  copy.setAttribute("aria-label", "Скопировать адресатов");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(line.value);
+      copy.textContent = "Скопировано";
+    } catch {
+      line.focus();
+      line.select();
+      copy.textContent = "Ctrl+C";
+    }
+  });
+  row.append(line, copy);
+  container.append(row);
+}
+
 function renderFreeze(container, view, revision) {
   // During a rolling update, older API snapshots place a proven departure in
   // previous without setting unique. The verdict itself is already confirmed.
@@ -170,6 +201,7 @@ function renderFreeze(container, view, revision) {
   if (view.possible.length && view.assessment.absence_possible && !view.departure_snapshot && view.status !== "uncertain") {
     container.append(node("p", "Мороз пока не подтверждён."));
   }
+  freezeAddresses(container, view);
 }
 
 const select = document.querySelector("[data-party-select]");

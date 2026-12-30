@@ -26,8 +26,13 @@
             </div>
           </div>
           <div class="party-live">
+            <label class="party-roster__option party-live__filter">
+              <input type="checkbox" data-important-only />
+              Только важные
+            </label>
             <div class="party-live__stream" role="region" aria-label="Сообщения лога" tabindex="0" data-live-scroll hidden>
               <ol class="party-live__messages" data-live-messages></ol>
+              <p class="party-status" data-no-important hidden>Важных сообщений пока нет.</p>
             </div>
             <button class="party-button party-live__jump" type="button" data-live-jump hidden>К новым сообщениям</button>
           </div>

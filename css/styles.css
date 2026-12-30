@@ -349,7 +349,8 @@ html[data-theme="light"] .theme-toggle__icon--light {
   height: calc(100svh - var(--nav-height));
   height: calc(100dvh - var(--nav-height));
   padding: 20px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
   border-top: 1px solid var(--border);
   border-left: 1px solid var(--border);
@@ -376,18 +377,12 @@ body.menu-open .side-menu {
 }
 
 .side-menu__nav {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   display: grid;
   align-content: start;
   grid-auto-rows: max-content;
   gap: 10px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding-inline: 4px 6px;
-  scrollbar-gutter: stable;
-  touch-action: pan-y;
 }
 
 .side-menu__link {
