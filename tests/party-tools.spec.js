@@ -94,6 +94,22 @@ function mockOverview(page, state = {}) {
   }));
 }
 
+test("live log splitter supports steps, keyboard, reset and collapse", async ({ page }) => {
+  await mockOverview(page);
+  await page.goto("/party.html?party=101");
+  const handle = page.getByRole("separator", { name: "Размер области игроков" });
+  await expect(handle).toBeVisible();
+  const roster = page.locator("[data-live-roster]");
+  const before = await roster.evaluate((el) => el.getBoundingClientRect().height);
+  await page.getByRole("button", { name: "Увеличить область игроков" }).click();
+  await expect.poll(() => roster.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(before);
+  await handle.press("ArrowUp");
+  await page.getByRole("button", { name: "Вернуть исходные размеры" }).click();
+  await expect.poll(() => roster.evaluate((el) => el.getBoundingClientRect().height)).toBeCloseTo(before, 0);
+  await page.getByRole("button", { name: /^Игроки/ }).click();
+  await expect(handle).toBeHidden();
+});
+
 function markControl(page, name) {
   return page.getByRole("button", { name: `Метка игрока ${name}` });
 }
@@ -1336,6 +1352,43 @@ test("important-only counts a whisper highlighted by a later phase while reading
   await expect(stream.getByRole("listitem")).toHaveCount(81);
   await expect(page.getByRole("button", { name: "К новым сообщениям (1)" })).toBeVisible();
   expect(await stream.evaluate((element) => element.scrollTop)).toBe(90);
+});
+
+test("filter keeps the checkbox in place and centers the empty state", async ({ page }) => {
+  await mockOverview(page);
+  const rows = Array.from({ length: 60 }, (_, i) => ({
+    clock: "14:20", kind: "chat", actor: "Анна", text: `Сообщение ${i}`,
+  }));
+  await page.route("**/api/v1/parties/102/log*", (route) => route.fulfill({ headers: cors, json: {
+    status: "ready", party: { id: "102", street: waiting, is_over: false },
+    messages: rows, count: rows.length, players: [], revision: "a".repeat(64), reset: true,
+  } }));
+  await page.goto("/party.html");
+  const option = page.getByRole("checkbox", { name: "Только важные" });
+  await expect(page.locator("[data-live-messages] li")).toHaveCount(rows.length);
+  await option.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 180));
+  const positions = await option.evaluate(async (el) => {
+    const tops = [el.getBoundingClientRect().top];
+    const scrolls = [window.scrollY, document.documentElement.scrollHeight];
+    el.click();
+    do {
+      await new Promise(requestAnimationFrame);
+      tops.push(el.getBoundingClientRect().top);
+    } while (el.closest(".party-live").querySelector("[data-live-scroll]").getAnimations().length);
+    return { tops, scrolls, endScroll: window.scrollY, endHeight: document.documentElement.scrollHeight };
+  });
+  expect(Math.max(...positions.tops) - Math.min(...positions.tops), JSON.stringify(positions)).toBeLessThanOrEqual(1);
+  const empty = page.locator("[data-no-important]");
+  await expect(empty).toBeVisible();
+  const centered = await empty.evaluate((el) => {
+    const a = el.getBoundingClientRect();
+    const b = el.parentElement.getBoundingClientRect();
+    return Math.abs(a.top + a.height / 2 - b.top - b.height / 2);
+  });
+  expect(centered).toBeLessThanOrEqual(2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await option.uncheck();
+  expect(await page.locator("[data-live-scroll]").evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 
 test("important-only follows live updates without changing the log cursor or roster", async ({ page }) => {

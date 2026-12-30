@@ -1,5 +1,6 @@
 import { enhancePartySelect } from "./party-picker.js";
 import { createLiveLog } from "./live-log.js";
+import { enablePartySplitter } from "./party-splitter.js";
 import { nameKey } from "./nicknames.js";
 import { playerFaction, reconcileChildren } from "./player-marks.js";
 import {
@@ -238,7 +239,9 @@ let party = null;
 let manualId = selection.id || (mode === "log" ? restoredLiveSelection() : "");
 let following = !manualId && !selection.turn;
 if (autoFollow) autoFollow.checked = following;
-let revealPending = true;
+// A direct link to a calculation can reveal its result. Ordinary page loads
+// and live updates should leave the viewport alone.
+let revealPending = Boolean(selection.id && mode !== "log");
 
 function revealResult() {
   if (!revealPending || !party || workspace.hidden) return;
@@ -265,6 +268,8 @@ let slowInitialResponse = false;
 let suspended = false;
 let timer;
 let request;
+
+if (mode === "log") enablePartySplitter(element);
 
 const live = mode === "log" ? createLiveLog(panel, (info) => {
   if (info.id !== party?.id) return;
@@ -476,8 +481,8 @@ function refreshNow() {
   void poll();
 }
 
-function choose(id) {
-  revealPending = true;
+function choose(id, reveal = true) {
+  revealPending = reveal;
   if (id !== manualId || !id) turn = "";
   manualId = id;
   following = !id;
@@ -512,12 +517,12 @@ form.addEventListener("submit", (event) => {
 });
 
 turnSelect?.addEventListener("change", () => {
-  revealPending = true;
+  revealPending = false;
   turn = turnSelect.value;
   if (autoFollow) {
     if (!turn && following === false && !party?.is_over) {
       autoFollow.checked = true;
-      choose("");
+      choose("", false);
       return;
     }
     following = false;
@@ -532,9 +537,10 @@ turnSelect?.addEventListener("change", () => {
 });
 
 autoFollow?.addEventListener("change", () => {
+  revealPending = false;
   if (autoFollow.checked) {
     turn = "";
-    choose("");
+    choose("", false);
   } else {
     following = false;
     if (party) {

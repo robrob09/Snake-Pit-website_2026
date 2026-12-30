@@ -106,7 +106,6 @@ body {
 
 html.theme-transition-fallback body,
 html.theme-transition-fallback .site-header,
-html.theme-transition-fallback .side-menu,
 html.theme-transition-fallback .hero,
 html.theme-transition-fallback .section,
 html.theme-transition-fallback .member-card,
@@ -129,6 +128,24 @@ html.theme-transition::view-transition-old(root) {
 
 html.theme-transition::view-transition-new(root) {
   animation: themeFadeIn 320ms ease both;
+}
+
+/* Keep the open drawer above the page snapshots throughout a theme change. */
+html.theme-transition body.menu-open .side-menu {
+  view-transition-name: open-side-menu;
+}
+
+html.theme-transition::view-transition-group(open-side-menu),
+html.theme-transition::view-transition-new(open-side-menu) {
+  animation: none;
+}
+
+html.theme-transition::view-transition-old(open-side-menu) {
+  display: none;
+}
+
+html.theme-transition::view-transition-new(open-side-menu) {
+  mix-blend-mode: normal;
 }
 
 body.menu-open {
@@ -323,7 +340,7 @@ html[data-theme="light"] .theme-toggle__icon--light {
 
 .menu-overlay {
   position: fixed;
-  top: var(--nav-height);
+  top: calc(var(--nav-height) - 1px);
   right: 0;
   bottom: 0;
   left: 0;
@@ -339,20 +356,19 @@ html[data-theme="light"] .theme-toggle__icon--light {
 
 .side-menu {
   position: fixed;
-  top: var(--nav-height);
+  top: calc(var(--nav-height) - 1px);
   right: 0;
   z-index: 110;
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: min(390px, calc(100% - 28px));
-  height: calc(100svh - var(--nav-height));
-  height: calc(100dvh - var(--nav-height));
+  height: calc(100svh - var(--nav-height) + 1px);
+  height: calc(100dvh - var(--nav-height) + 1px);
   padding: 20px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-top: 1px solid var(--border);
   border-left: 1px solid var(--border);
   background: var(--menu-bg);
   box-shadow: -28px 0 70px rgba(0, 0, 0, 0.34);

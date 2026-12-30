@@ -401,7 +401,88 @@
   grid-column: 1 / -1;
 }
 
+.party-splitter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.party-splitter[hidden] { display: none; }
+
+.party-splitter__handle {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: 1 1 80px;
+  min-width: 36px;
+  height: 32px;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.party-splitter__handle::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  border-top: 1px solid var(--border);
+}
+
+.party-splitter__handle span {
+  position: relative;
+  width: 36px;
+  height: 5px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.party-tools .party-splitter__step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--party-panel);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.party-splitter__handle:focus-visible,
+.party-splitter__step:focus-visible {
+  outline: 2px solid var(--party-accent);
+  outline-offset: 2px;
+}
+
+.party-splitter--dragging .party-splitter__handle span { background: var(--party-accent); }
+
+.party-panel--sized .party-roster {
+  box-sizing: border-box;
+  height: var(--roster-height);
+  overflow: auto;
+}
+
+.party-panel--sized .party-live__stream {
+  box-sizing: border-box;
+  height: var(--stream-height);
+  min-height: 0;
+  max-height: none;
+}
+
+@media (pointer: coarse) {
+  .party-splitter__handle { height: 44px; }
+  .party-tools .party-splitter__step { width: 44px; height: 44px; }
+}
+
 .party-live__stream {
+  box-sizing: border-box;
   max-height: min(60svh, 42rem);
   min-height: min(18svh, 8rem);
   overflow: auto;
@@ -411,6 +492,27 @@
   border-radius: 12px;
   background: var(--party-field);
   overflow-anchor: none;
+}
+
+.party-live {
+  min-width: 0;
+}
+
+.party-live__stream:not([hidden]):has([data-no-important]:not([hidden])) {
+  display: grid;
+  place-items: center;
+}
+
+.party-live__stream:has([data-no-important]:not([hidden])) .party-live__messages {
+  display: none;
+}
+
+.party-panel .party-live__stream [data-no-important] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+  text-align: center;
+  line-height: 1.5;
 }
 
 .party-live__stream:focus-visible,

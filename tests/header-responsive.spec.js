@@ -72,3 +72,19 @@ for (const theme of ["light", "dark"]) {
     }
   });
 }
+
+test("open side menu meets the header at every viewport width", async ({ page }) => {
+  await page.goto("/party.html");
+  await page.locator(".menu-toggle").click();
+
+  for (const width of [320, 375, 460, 461, 680, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(async () => page.evaluate(() => {
+      const header = document.querySelector(".site-header").getBoundingClientRect();
+      const menu = document.querySelector(".side-menu").getBoundingClientRect();
+      return menu.top - header.bottom;
+    })).toBeLessThanOrEqual(0);
+    const bounds = await page.locator(".side-menu").boundingBox();
+    expect(bounds.y + bounds.height).toBeCloseTo(844, 0);
+  }
+});

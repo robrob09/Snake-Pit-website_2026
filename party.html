@@ -25,6 +25,12 @@
               </div>
             </div>
           </div>
+          <div class="party-splitter" data-party-splitter hidden>
+            <button type="button" class="party-splitter__step" data-split-step="-1" aria-label="Уменьшить область игроков">−</button>
+            <div class="party-splitter__handle" role="separator" tabindex="0" aria-label="Размер области игроков" aria-orientation="horizontal" aria-controls="party-players" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span aria-hidden="true"></span></div>
+            <button type="button" class="party-splitter__step" data-split-step="1" aria-label="Увеличить область игроков">+</button>
+            <button type="button" class="party-splitter__step" data-split-reset aria-label="Вернуть исходные размеры" title="Вернуть исходные размеры">↺</button>
+          </div>
           <div class="party-live">
             <label class="party-roster__option party-live__filter">
               <input type="checkbox" data-important-only />

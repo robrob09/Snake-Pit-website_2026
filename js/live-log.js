@@ -187,6 +187,19 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   let failures = 0;
   let timer;
   let request;
+  let filterAnimation;
+  let pageHeightReserve = false;
+
+  function releasePageReserve() {
+    if (!pageHeightReserve || filterAnimation) return;
+    if (!importantOnly.checked || !window.scrollY) {
+      document.body.style.removeProperty("min-height");
+      pageHeightReserve = false;
+    }
+  }
+
+  window.addEventListener("scroll", releasePageReserve, { passive: true });
+  window.addEventListener("resize", releasePageReserve);
   let unmatchedDamage = false;
   let lastRoster = null;
   let playerMarks = Object.create(null);
@@ -240,7 +253,33 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   }
 
   importantOnly.addEventListener("change", () => {
+    // A shorter page can clamp scrollY to zero and move the checkbox on screen.
+    // Keep just enough space below the footer until normal scrolling fits again.
+    if (window.scrollY) {
+      document.body.style.minHeight = `${window.scrollY + window.innerHeight}px`;
+      pageHeightReserve = true;
+    }
+    // Measure the current visual height before cancelling a previous toggle.
+    const from = stream.getBoundingClientRect().height;
+    filterAnimation?.cancel();
+    filterAnimation = null;
     syncFilter();
+    const to = stream.getBoundingClientRect().height;
+    if (from && to && Math.abs(from - to) > 1 &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const animation = stream.animate(
+        [{ height: `${from}px` }, { height: `${to}px` }],
+        { duration: 260, easing: "cubic-bezier(0.35, 0.05, 0.32, 1)" }
+      );
+      filterAnimation = animation;
+      animation.onfinish = animation.oncancel = () => {
+        if (filterAnimation === animation) {
+          filterAnimation = null;
+          releasePageReserve();
+        }
+      };
+    }
+    releasePageReserve();
     scrollToEnd();
   });
 
