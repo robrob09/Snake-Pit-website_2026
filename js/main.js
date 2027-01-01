@@ -1,7 +1,4 @@
 import { resolveThemeAsset } from "./theme-assets.js";
-import { enableNavigationLayout } from "./navigation-layout.js";
-
-enableNavigationLayout();
 
 (function () {
   const root = document.documentElement;
@@ -784,7 +781,6 @@ enableNavigationLayout();
     syncScrollMetrics();
 
     window.addEventListener("resize", scheduleHeaderSync);
-    window.addEventListener("navigation-layout-change", scheduleHeaderSync);
     window.addEventListener("orientationchange", scheduleHeaderSync);
     window.addEventListener("load", scheduleHeaderSync, { once: true });
     document.fonts?.ready.then(scheduleHeaderSync);

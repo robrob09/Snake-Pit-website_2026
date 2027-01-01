@@ -1816,15 +1816,6 @@ html[data-theme="light"] .site-footer__inner {
 }
 
 @media (max-width: 680px) {
-  .nav-links,
-  .nav-link--developments {
-    display: none;
-  }
-
-  .nav-actions {
-    margin-left: auto;
-  }
-
   .hero {
     padding: 48px 0 66px;
   }
@@ -2014,11 +2005,6 @@ html[data-theme="light"] .site-footer__inner {
 }
 
 @media (max-width: 460px) {
-  :root {
-    --header-min-height: 90px;
-    --nav-height: 90px;
-  }
-
   .hero-inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -2126,52 +2112,29 @@ html[data-theme="light"] .site-footer__inner {
   }
 }
 
-/* Two navigation states on every page. */
-/* Height-based compaction is measured against the regular layout in navigation-layout.js. */
-@media (max-width: 680px) {
+/* Keep the same navigation across pages, including while live data changes. */
+@media (max-width: 680px), (max-height: 560px) {
   :root { --header-min-height: 54px; --nav-height: 54px; }
-  html body .site-header.site-header {
+  .site-header {
     background: transparent;
     border-bottom: 0;
-    backdrop-filter: none;
   }
-  .site-header__inner { min-height: 54px; padding: 5px 0; }
-  .site-header .nav-links, .site-header .nav-link--developments { display: none; }
-  .site-header .nav-actions { margin-left: auto; }
+  .site-header__inner { padding: 3px 0; }
+  .nav-links, .nav-link--developments { display: none; }
+  .nav-actions { margin-left: auto; }
   .site-header :is(.site-logo, .theme-toggle, .menu-toggle) {
     background: transparent;
     border-color: transparent;
   }
-  .site-header :is(.site-logo, .theme-toggle, .menu-toggle) img { filter: opacity(.32); }
-  .site-header :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active),
+  .site-header :is(.site-logo, .theme-toggle, .menu-toggle) img {
+    filter: opacity(.32);
+    transition: filter 180ms ease, opacity 180ms ease, transform 180ms ease;
+  }
+  .site-header :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus-visible, :active),
   body.menu-open .site-header :is(.site-logo, .theme-toggle, .menu-toggle) {
     background: var(--header-solid-bg);
     border-color: var(--border);
   }
-  .site-header :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active) img,
+  .site-header :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus-visible, :active) img,
   body.menu-open .site-header :is(.site-logo, .theme-toggle, .menu-toggle) img { filter: none; }
 }
-
-html body .site-header.is-height-compact {
-  background: transparent;
-  border-bottom: 0;
-  backdrop-filter: none;
-}
-.site-header.is-height-compact .site-header__inner { min-height: 54px; padding: 5px 0; }
-.site-header.is-height-compact :is(.nav-links, .nav-link--developments) { display: none; }
-.site-header.is-height-compact .nav-actions { margin-left: auto; }
-.site-header.is-height-compact :is(.site-logo, .theme-toggle, .menu-toggle) {
-  background: transparent;
-  border-color: transparent;
-}
-.site-header.is-height-compact :is(.site-logo, .theme-toggle, .menu-toggle) img {
-  filter: opacity(.32);
-  transition: filter 180ms ease, opacity 180ms ease, transform 180ms ease;
-}
-.site-header.is-height-compact :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active),
-body.menu-open .site-header.is-height-compact :is(.site-logo, .theme-toggle, .menu-toggle) {
-  background: var(--header-solid-bg);
-  border-color: var(--border);
-}
-.site-header.is-height-compact :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active) img,
-body.menu-open .site-header.is-height-compact :is(.site-logo, .theme-toggle, .menu-toggle) img { filter: none; }

@@ -52,15 +52,14 @@ for (const theme of ["light", "dark"]) {
           };
         });
         const label = `${path} at ${width}px`;
-        const compact = width <= 680 || layout.links === false;
+        const compact = width <= 680;
         expect(layout.background, label).toBe(compact ? "rgba(0, 0, 0, 0)" : `rgb(${rgb.join(", ")})`);
         expect(layout.image, label).toBe("none");
         expect(layout.filter, label).toBe("none");
         expect(layout.opacity, label).toEqual(["1", "1", "1"]);
         expect(layout.logo, label).toBe(true);
         expect(layout.developments, label).toBe(layout.links);
-        if (width <= 680) expect(layout.links, label).toBe(false);
-        if (width >= 1024) expect(layout.links, label).toBe(true);
+        expect(layout.links, label).toBe(!compact);
         expect(layout.fits, label).toBe(true);
         expect(layout.oneRow, label).toBe(true);
       }

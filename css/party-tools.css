@@ -40,7 +40,6 @@
 
 /* Avoid sampling the moving content behind the sticky header on each frame. */
 .developments-page .site-header {
-  background: var(--header-solid-bg);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

@@ -6,18 +6,12 @@ const party = {
   started_at: "2026-07-14T13:58:00+03:00", is_over: false,
 };
 
-test("navigation switches at the measured content boundary and reveals controls on interaction", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 1200 });
+test("short windows reveal compact controls on interaction and restore links above 560px", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 560 });
   await page.goto("/developments.html");
   const header = page.locator(".site-header");
-  await expect(header.locator(".nav-links")).toBeVisible();
-  const threshold = await page.evaluate(() => Math.ceil(
-    document.querySelector(".site-header").getBoundingClientRect().height +
-    document.querySelectorAll(".tool-choice")[2].getBoundingClientRect().bottom -
-    document.querySelector("main").getBoundingClientRect().top + 12
-  ));
-  await page.setViewportSize({ width: 1024, height: threshold - 1 });
   await expect(header.locator(".nav-links")).toBeHidden();
+  await expect(header).toHaveCSS("height", "54px");
   await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   const logo = header.locator(".site-logo img");
   await expect(logo).toHaveCSS("filter", "opacity(0.32)");
@@ -26,8 +20,33 @@ test("navigation switches at the measured content boundary and reveals controls 
   await header.locator(".menu-toggle").click();
   await expect(logo).toHaveCSS("filter", "none");
   await header.locator(".menu-toggle").click();
-  await page.setViewportSize({ width: 1024, height: threshold });
+  await page.setViewportSize({ width: 1024, height: 561 });
   await expect(header.locator(".nav-links")).toBeVisible();
+});
+
+test("scrolling and wrapping live messages keep the same header", async ({ page }) => {
+  await mockParty(page);
+  await page.setViewportSize({ width: 1024, height: 561 });
+  await page.goto("/party.html");
+  const messages = page.locator(".party-live__message");
+  await expect(messages.first()).toBeVisible();
+  const header = page.locator(".site-header");
+  for (const height of [561, 560]) {
+    await page.setViewportSize({ width: 1024, height });
+    const links = header.locator(".nav-links");
+    await expect(links).toBeVisible({ visible: height > 560 });
+    const initial = await header.boundingBox();
+    await messages.evaluateAll((rows) => {
+      for (const row of rows) row.append(" Длинное сообщение".repeat(50));
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    await expect(links).toBeVisible({ visible: height > 560 });
+    expect(await header.boundingBox()).toEqual(initial);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    expect(await header.boundingBox()).toEqual(initial);
+  }
 });
 
 async function mockParty(page, gate = Promise.resolve()) {
