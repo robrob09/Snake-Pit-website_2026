@@ -2125,3 +2125,28 @@ html[data-theme="light"] .site-footer__inner {
     opacity: 1;
   }
 }
+
+/* Two navigation states on every page. */
+@media (max-width: 680px), (max-height: 400px) {
+  :root { --header-min-height: 54px; --nav-height: 54px; }
+  html body .site-header.site-header {
+    background: transparent;
+    border-bottom: 0;
+    backdrop-filter: none;
+  }
+  .site-header__inner { min-height: 54px; padding: 5px 0; }
+  .site-header .nav-links, .site-header .nav-link--developments { display: none; }
+  .site-header .nav-actions { margin-left: auto; }
+  .site-header :is(.site-logo, .theme-toggle, .menu-toggle) {
+    background: transparent;
+    border-color: transparent;
+  }
+  .site-header :is(.site-logo, .theme-toggle, .menu-toggle) img { filter: opacity(.32); }
+  .site-header :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active),
+  body.menu-open .site-header :is(.site-logo, .theme-toggle, .menu-toggle) {
+    background: var(--header-solid-bg);
+    border-color: var(--border);
+  }
+  .site-header :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active) img,
+  body.menu-open .site-header :is(.site-logo, .theme-toggle, .menu-toggle) img { filter: none; }
+}
