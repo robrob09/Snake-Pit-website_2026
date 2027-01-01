@@ -4,7 +4,6 @@
   const root = document.documentElement;
   root.dataset.layoutLab = "true";
   root.dataset.labMode = query.get("labMode") || "auto";
-  root.dataset.labScroll = query.get("labScroll") || "auto";
   const party = {
     id: "101", street: "Сумеречный переулок", street_code: "ul3",
     started_at: "2026-07-14T13:58:00+03:00", can_have_boss: true, is_over: false,

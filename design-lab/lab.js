@@ -44,9 +44,9 @@ function navigate(path, hash = "") {
   currentPage = path;
   $("page").value = path;
   const query = new URLSearchParams({
-    layoutLab: "1", labMode: $("mode").value, labScroll: $("scroll").value,
+    layoutLab: "1", labMode: $("mode").value,
   });
-  if (["party.html", "calculator.html", "freeze.html"].includes(path)) query.set("party", "101");
+  if (["calculator.html", "freeze.html"].includes(path)) query.set("party", "101");
   $("site").src = `/${path}?${query}${hash}`;
   $("show-log").disabled = $("new-message").disabled = path !== "party.html";
   for (const id of ["normal", "threshold", "decision", "flow"]) $(id).textContent = "—";
@@ -54,12 +54,12 @@ function navigate(path, hash = "") {
 }
 
 function settings() {
-  send({ type: "lab-settings", mode: $("mode").value, scroll: $("scroll").value });
+  send({ type: "lab-settings", mode: $("mode").value });
 }
 
 for (const id of ["width", "height", "split", "share"]) $(id).addEventListener("input", renderDevice);
 $("page").addEventListener("change", () => navigate($("page").value));
-for (const id of ["mode", "scroll"]) $(id).addEventListener("change", settings);
+$("mode").addEventListener("change", settings);
 for (const button of document.querySelectorAll("[data-preset]")) {
   button.addEventListener("click", () => {
     const [width, height, split, share] = presets[button.dataset.preset];
@@ -117,8 +117,7 @@ window.addEventListener("message", (event) => {
       data.required === null ? "Ожидаем содержимое для измерения." :
         data.compact ? `Окно ниже порога. Кнопки остаются поверх страницы. Зона защиты сверху ${data.clearance} px.` :
           "Высоты достаточно для выбранного содержимого. Шапка остаётся обычной.";
-  if (currentPage === "party.html") $("reason").textContent +=
-    data.scroll === "page" ? " Прокрутка всей страницы." : " Прокрутка внутри лога.";
+  if (currentPage === "party.html") $("reason").textContent += " Высота лога автоматически не увеличивается.";
 });
 new ResizeObserver(renderDevice).observe($("stage"));
 renderDevice();

@@ -29,8 +29,9 @@ try {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
   }
-  async function visit(name, mode = "auto", scroll = "auto") {
-    const query = new URLSearchParams({ layoutLab: "1", labMode: mode, labScroll: scroll, party: "101" });
+  async function visit(name, mode = "auto") {
+    const query = new URLSearchParams({ layoutLab: "1", labMode: mode });
+    if (name !== "party") query.set("party", "101");
     await page.goto(`${base}/${name}.html?${query}`);
     await page.waitForFunction(() => window.__layoutLabReport);
   }
@@ -69,49 +70,43 @@ try {
   await writeFile(new URL("measurements.json", output), JSON.stringify(measurements, null, 2) + "\n");
 
   await page.setViewportSize({ width: 390, height: 343 });
-  for (const [mode, scroll, file] of [
-    ["normal", "pane", "normal.png"],
-    ["compact", "pane", "compact.png"],
-    ["compact", "page", "page-scroll.png"],
-  ]) {
-    await visit("party", mode, scroll);
+  for (const [mode, file] of [["normal", "normal.png"], ["compact", "compact.png"]]) {
+    await visit("party", mode);
     await page.waitForSelector(".party-live__message");
+    await settleFonts(page);
+    assert.equal(await page.evaluate(() => scrollY), 0);
     assert.equal(await page.locator(".party-live__message--turn.party-live__message--important").count(), 0);
-    await page.evaluate((scrollMode) => {
-      const stream = document.querySelector("[data-live-scroll]");
-      stream.scrollTop = 0;
-      if (scrollMode === "page") {
-        window.scrollTo(0, stream.getBoundingClientRect().top + scrollY + 100);
-      } else window.scrollTo(0, 0);
-    }, scroll);
-    await page.waitForTimeout(300);
     await page.screenshot({ path: fileURLToPath(new URL(file, output)) });
   }
 
-  // The document scrolls from the middle of the log, and incoming messages
-  // preserve a reader's position until they choose the jump action.
-  await page.evaluate(() => {
-    const stream = document.querySelector("[data-live-scroll]");
-    window.scrollTo(0, stream.getBoundingClientRect().top + scrollY + 100);
+  await page.locator("[data-party-form] input").fill("101");
+  await page.locator("[data-party-form] button").click();
+  await page.waitForFunction(() => {
+    const top = document.querySelector(".party-context").getBoundingClientRect().top;
+    return Math.abs(top - 66) < 3;
   });
-  const before = await page.evaluate(() => scrollY);
-  await page.mouse.move(180, 180);
+  await page.screenshot({ path: fileURLToPath(new URL("players.png", output)) });
+  const stream = page.locator("[data-live-scroll]");
+  await stream.scrollIntoViewIfNeeded();
+  await stream.evaluate((el) => { el.scrollTop = 0; });
+  const bounds = await stream.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.mouse.wheel(0, 160);
-  await page.waitForFunction((y) => scrollY > y, before);
-  const readingPosition = await page.evaluate(() => scrollY);
+  await page.waitForFunction(() => document.querySelector("[data-live-scroll]").scrollTop > 0);
+  const readingPosition = await stream.evaluate((el) => el.scrollTop);
   await page.evaluate(() => window.postMessage({ type: "lab-message" }, location.origin));
   await page.locator("[data-live-jump]").waitFor({ state: "visible" });
-  assert.ok(Math.abs((await page.evaluate(() => scrollY)) - readingPosition) < 3);
+  assert.ok(Math.abs((await stream.evaluate((el) => el.scrollTop)) - readingPosition) < 3);
   await page.locator("[data-live-jump]").click();
   await page.waitForFunction(() => {
-    const bottom = document.querySelector("[data-live-scroll]").getBoundingClientRect().bottom;
-    return Math.abs(innerHeight - bottom) < 48;
+    const el = document.querySelector("[data-live-scroll]");
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 28;
   });
   await page.evaluate(() => window.postMessage({ type: "lab-message" }, location.origin));
   await page.waitForFunction(() => document.querySelectorAll(".party-live__message").length === 44);
   assert.ok(await page.evaluate(() => {
-    const bottom = document.querySelector("[data-live-scroll]").getBoundingClientRect().bottom;
-    return Math.abs(innerHeight - bottom) < 48;
+    const el = document.querySelector("[data-live-scroll]");
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 28;
   }));
   await page.mouse.move(180, 160);
   await page.locator(".menu-toggle img").evaluate((el) => {
@@ -123,6 +118,7 @@ try {
   await page.locator(".side-menu").waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
   await page.locator("[data-theme-toggle]").click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
   assert.deepEqual(errors, []);
 
@@ -164,9 +160,11 @@ try {
   }
   await touch.setViewportSize({ width: 390, height: 343 });
   await touch.goto(`${base}/party.html?layoutLab=1&party=101`);
-  await touch.waitForFunction(() => document.documentElement.dataset.logScroll === "page");
-  await touch.locator(".party-live__filter").evaluate((el) => el.scrollIntoView({ block: "start" }));
-  const beforeTouch = await touch.evaluate(() => scrollY);
+  await touch.waitForSelector(".party-live__message");
+  await touch.locator("[data-live-scroll]").evaluate((el) => {
+    el.scrollIntoView({ block: "center" });
+    el.scrollTop = 0;
+  });
   const cdp = await mobile.newCDPSession(touch);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 190, y: 270 }] });
   for (const y of [250, 225, 200, 175, 150, 125]) {
@@ -174,8 +172,7 @@ try {
     await touch.waitForTimeout(20);
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await touch.waitForFunction((y) => scrollY > y, beforeTouch);
-  assert.equal(await touch.locator("[data-live-scroll]").evaluate((el) => el.scrollTop), 0);
+  await touch.waitForFunction(() => document.querySelector("[data-live-scroll]").scrollTop > 0);
   await mobile.close();
   await writeFile(new URL("measurements.json", output), JSON.stringify(measurements, null, 2) + "\n");
   console.log("Проверены пороги, страницы, прокрутка, меню и стенд.");

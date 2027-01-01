@@ -6,7 +6,6 @@ const eligible = new Set(["developments.html", "party.html", "calculator.html", 
 const height = (element) => element?.getBoundingClientRect().height || 0;
 const bottom = (element) => element?.getBoundingClientRect().bottom;
 let mode = root.dataset.labMode;
-let scrollMode = root.dataset.labScroll;
 let scheduled = 0;
 let lastReport = "";
 let budget = null;
@@ -97,22 +96,18 @@ function update() {
   const compact = eligible.has(page) && (mode === "compact" ||
     (mode === "auto" && required !== null && innerHeight < required));
   const previous = header.classList.contains("is-lab-compact");
-  const nextScroll = page === "party.html" &&
-    (scrollMode === "page" || (scrollMode === "auto" && compact)) ? "page" : "pane";
-  const changed = previous !== compact || (root.dataset.logScroll || "pane") !== nextScroll;
+  const changed = previous !== compact;
   const anchor = changed && scrollY > 0 ? document.elementFromPoint(innerWidth / 2, Math.min(70, innerHeight / 3)) : null;
   const anchorTop = anchor?.getBoundingClientRect().top;
   header.classList.toggle("is-lab-compact", compact);
   root.style.setProperty("--nav-height", `${normal}px`);
-  root.dataset.logScroll = nextScroll;
   if (changed) {
     if (anchor?.isConnected) window.scrollBy(0, anchor.getBoundingClientRect().top - anchorTop);
-    window.dispatchEvent(new Event("log-scroll-mode-change"));
     window.dispatchEvent(new Event("resize-layout-lab"));
   }
   const report = {
-    type: "lab-report", page, normal, required, compact, scroll: nextScroll,
-    viewport: innerHeight, width: innerWidth, clearance: compact ? 54 : normal, mode, scrollMode,
+    type: "lab-report", page, normal, required, compact, scroll: "pane",
+    viewport: innerHeight, width: innerWidth, clearance: compact ? 54 : normal, mode,
     budget: budget && Object.fromEntries(Object.entries(budget).map(([key, value]) => [key, Math.round(value * 10) / 10])),
   };
   window.__layoutLabReport = report;
@@ -135,13 +130,10 @@ window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== parent || !event.data) return;
   if (event.data.type === "lab-settings") {
     mode = event.data.mode;
-    scrollMode = event.data.scroll;
     schedule();
   }
   if (event.data.type === "lab-show-log") {
-    const splitter = document.querySelector(".party-splitter");
-    const target = splitter?.getClientRects().length ? splitter : document.querySelector(".party-live__filter");
-    target?.scrollIntoView({ block: "start" });
+    document.querySelector(".party-context")?.scrollIntoView({ block: "start", behavior: "instant" });
   }
 });
 

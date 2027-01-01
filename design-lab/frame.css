@@ -30,27 +30,27 @@
 .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle) {
   width: 44px;
   height: 44px;
-  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
+  border: 1px solid transparent;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--header-solid-bg) 90%, transparent);
+  background: transparent;
   opacity: 1;
   pointer-events: auto;
   transition: background-color 180ms ease, border-color 180ms ease;
 }
 
 .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle) img {
-  filter: opacity(.68);
+  filter: opacity(.32);
   transition: filter 180ms ease, opacity 180ms ease, transform 180ms ease;
 }
 
 .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active, [aria-expanded="true"]),
-body.menu-open .site-header.is-lab-compact :is(.theme-toggle, .menu-toggle) {
-  opacity: 1;
+body.menu-open .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle) {
   background: var(--header-solid-bg);
+  border-color: var(--border-strong);
 }
 
 .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active, [aria-expanded="true"]) img,
-body.menu-open .site-header.is-lab-compact :is(.theme-toggle, .menu-toggle) img {
+body.menu-open .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle) img {
   filter: none;
 }
 
@@ -67,10 +67,6 @@ body:has(.site-header.is-lab-compact) .party-tools {
   padding-top: max(56px, clamp(24px, 4vw, 56px));
 }
 
-html[data-log-scroll="pane"] body:has(.site-header.is-lab-compact) .party-live__stream {
-  max-height: min(42rem, max(120px, calc(100dvh - 66px)));
-}
-
 .party-live__stream {
   overscroll-behavior-y: auto;
 }
@@ -78,26 +74,6 @@ html[data-log-scroll="pane"] body:has(.site-header.is-lab-compact) .party-live__
 .party-splitter,
 .party-live__filter {
   scroll-margin-top: calc(var(--nav-height) + 12px);
-}
-
-html[data-log-scroll="page"] .party-live__stream {
-  height: auto !important;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-  scrollbar-gutter: auto;
-}
-
-html[data-log-scroll="page"] .party-splitter {
-  display: none;
-}
-
-html[data-log-scroll="page"] .party-live__jump:not([hidden]) {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  z-index: 20;
-  box-shadow: 0 4px 16px #0005;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -96,6 +96,20 @@ function mockOverview(page, state = {}) {
 
 test("live log splitter supports steps, keyboard, reset and collapse", async ({ page }) => {
   await mockOverview(page);
+  await page.route("**/api/v1/parties/*/log*", (route) => {
+    const url = new URL(route.request().url());
+    const messages = Array.from({ length: 20 }, (_, i) => ({
+      clock: "14:20", kind: "chat", actor: "Борис", text: `Сообщение ${i + 1}`,
+    }));
+    return route.fulfill({
+      headers: cors, json: {
+        status: "ready", party: { id: "101", street: twilight, street_code: "ul3", is_over: false },
+        players: [{ nickname: "Борис", status: "alive", freeze: "clear", hp: 18 }],
+        unmatched_damage: false, revision: "a".repeat(64), reset: false, count: messages.length,
+        messages: messages.slice(Number(url.searchParams.get("after") || 0)),
+      },
+    });
+  });
   await page.goto("/party.html?party=101");
   const handle = page.getByRole("separator", { name: "Размер области игроков" });
   await expect(handle).toBeVisible();

@@ -239,19 +239,41 @@ let party = null;
 let manualId = selection.id || (mode === "log" ? restoredLiveSelection() : "");
 let following = !manualId && !selection.turn;
 if (autoFollow) autoFollow.checked = following;
-// A direct link to a calculation can reveal its result. Ordinary page loads
-// and live updates should leave the viewport alone.
-let revealPending = Boolean(selection.id && mode !== "log");
+// Explicit links reveal the selected party. Automatic selection never scrolls.
+const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+let revealPending = Boolean(selection.id && navigationType !== "back_forward");
+let revealVersion = 0;
+let lastPageScroll = window.scrollY;
+const cancelReveal = () => {
+  revealPending = false;
+  revealVersion++;
+};
+for (const type of ["wheel", "touchstart", "pointerdown"]) {
+  window.addEventListener(type, cancelReveal, { passive: true, capture: true });
+}
+window.addEventListener("scroll", () => {
+  if (revealPending && Math.abs(window.scrollY - lastPageScroll) > 1) cancelReveal();
+  lastPageScroll = window.scrollY;
+}, { passive: true });
+window.addEventListener("keydown", (event) => {
+  if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) cancelReveal();
+}, true);
 
 function revealResult() {
   if (!revealPending || !party || workspace.hidden) return;
   if (!live && !panel.result.childElementCount) return;
-  const target = live ? element.querySelector("[data-live-scroll]") : workspace;
-  if (target.hidden) return;
+  const stream = live && element.querySelector("[data-live-scroll]");
+  const target = live ? context : workspace;
+  if (target.hidden || (live && stream.hidden)) return;
   revealPending = false;
   const gameId = party.id;
+  const version = revealVersion;
   requestAnimationFrame(() => {
-    if (gameId !== party?.id || target.hidden || workspace.hidden) return;
+    if (version !== revealVersion || gameId !== party?.id || target.hidden || workspace.hidden) return;
+    if (live) {
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+      return;
+    }
     const rect = target.getBoundingClientRect();
     const header = document.querySelector(".site-header")?.getBoundingClientRect().bottom || 0;
     if (rect.top >= header && rect.bottom <= innerHeight) return;
@@ -481,8 +503,10 @@ function refreshNow() {
   void poll();
 }
 
-function choose(id, reveal = true) {
-  revealPending = reveal;
+function choose(id, reveal = Boolean(id)) {
+  revealVersion++;
+  revealPending = Boolean(id && reveal);
+  lastPageScroll = window.scrollY;
   if (id !== manualId || !id) turn = "";
   manualId = id;
   following = !id;
@@ -496,6 +520,7 @@ function choose(id, reveal = true) {
   savePartyLocation(live ? "" : manualId, turn);
   if (live) saveLiveSelection(manualId);
   render();
+  if (live) revealResult();
   refreshNow();
 }
 

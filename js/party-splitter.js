@@ -9,12 +9,18 @@ export function enablePartySplitter(panel) {
   const minRoster = 64;
   const minStream = 100;
 
+  function availableHeight() {
+    const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 0;
+    const filter = panel.querySelector('.party-live__filter').getBoundingClientRect().height;
+    const splitter = matchMedia('(pointer: coarse)').matches ? 44 : 32;
+    return Math.max(0, innerHeight - nav - filter - splitter - 24);
+  }
+
   function measure() {
     if (sizes) return { ...sizes };
     const upper = roster.getBoundingClientRect().height;
     const lower = stream.getBoundingClientRect().height;
-    const leading = Math.max(minRoster, upper);
-    return { upper: leading, total: leading + Math.max(minStream + 64, lower) };
+    return { upper, total: upper + lower };
   }
 
   function describe() {
@@ -27,7 +33,8 @@ export function enablePartySplitter(panel) {
   }
 
   function resize(upper, total) {
-    total = Math.max(total, minRoster + minStream);
+    total = Math.min(total, availableHeight());
+    if (total < minRoster + minStream) return;
     upper = Math.max(minRoster, Math.min(total - minStream, upper));
     const atEnd = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 28;
     sizes = { upper, total };
@@ -47,7 +54,10 @@ export function enablePartySplitter(panel) {
   }
 
   function sync() {
-    const available = !roster.hidden && !stream.hidden && toggle.getAttribute('aria-expanded') === 'true';
+    const current = measure();
+    const available = !roster.hidden && !stream.hidden && toggle.getAttribute('aria-expanded') === 'true' &&
+      availableHeight() >= minRoster + minStream && current.upper >= minRoster &&
+      current.total - current.upper >= minStream;
     bar.hidden = !available;
     if (!available && drag) finish(true);
     if (available) describe();
@@ -102,5 +112,7 @@ export function enablePartySplitter(panel) {
   observer.observe(roster, { attributes: true, attributeFilter: ['hidden'] });
   observer.observe(stream, { attributes: true, attributeFilter: ['hidden'] });
   observer.observe(toggle, { attributes: true, attributeFilter: ['aria-expanded'] });
+  window.addEventListener('resize', sync);
+  window.addEventListener('resize-layout-lab', sync);
   sync();
 }

@@ -117,6 +117,7 @@ test("manual scrolling wins over slow-load hash positioning", async ({ page }) =
   const session = await enableThrottling(page);
 
   await page.goto("/index.html#rules", { waitUntil: "domcontentloaded" });
+  await page.mouse.move(180, 300);
   await page.mouse.wheel(0, 620);
   await page.waitForTimeout(60);
   const manualScrollY = await page.evaluate(() => window.scrollY);
@@ -208,6 +209,7 @@ test("news scrolling and expansion remain responsive", async ({ page }) => {
   const errors = collectPageErrors(page);
   await page.goto("/news.html", { waitUntil: "load" });
 
+  await page.mouse.move(180, 300);
   await page.mouse.wheel(0, 640);
   await page.waitForTimeout(60);
   const firstScrollY = await page.evaluate(() => window.scrollY);
