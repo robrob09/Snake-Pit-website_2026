@@ -22,6 +22,24 @@ const partyToolLayout = {
   },
 };
 
+// The layout experiment exists only on the local development server.
+const layoutLab = {
+  name: "layout-lab",
+  apply: "serve",
+  transformIndexHtml: {
+    order: "post",
+    handler(_html, context) {
+      const url = new URL(context.originalUrl || "/", "http://localhost");
+      if (url.searchParams.get("layoutLab") !== "1") return;
+      return [
+        { tag: "script", attrs: { src: "/design-lab/bootstrap.js" }, injectTo: "head-prepend" },
+        { tag: "link", attrs: { rel: "stylesheet", href: "/design-lab/frame.css" }, injectTo: "head" },
+        { tag: "script", attrs: { type: "module", src: "/design-lab/frame.js" }, injectTo: "head" },
+      ];
+    },
+  },
+};
+
 const inlineIndexStylesheet = () => ({
   name: "inline-index-stylesheet",
   enforce: "post",
@@ -57,7 +75,7 @@ const inlineIndexStylesheet = () => ({
 
 module.exports = {
   appType: "mpa",
-  plugins: [partyToolLayout, inlineIndexStylesheet()],
+  plugins: [partyToolLayout, layoutLab, inlineIndexStylesheet()],
 
   build: {
     // Keep the small leadership WebP assets as standalone production files.

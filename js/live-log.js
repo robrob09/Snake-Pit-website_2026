@@ -231,7 +231,16 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   showLives.addEventListener("change", applyRosterOptions);
   showFreeze.addEventListener("change", applyRosterOptions);
 
+  // The layout lab can opt into document scrolling. The regular site keeps
+  // the existing bounded stream and its scroll position.
+  const pageScroll = () => document.documentElement.dataset.logScroll === "page";
+
   function nearEnd() {
+    if (pageScroll()) {
+      const bottom = stream.getBoundingClientRect().bottom;
+      return bottom > 0 && (Math.abs(innerHeight - bottom) < 48 ||
+        (window.scrollY === 0 && bottom <= innerHeight));
+    }
     return stream.scrollHeight - stream.scrollTop - stream.clientHeight < 28;
   }
 
@@ -243,7 +252,12 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   }
 
   function scrollToEnd() {
-    stream.scrollTop = stream.scrollHeight;
+    if (pageScroll()) {
+      const bounds = stream.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > innerHeight) {
+        stream.scrollIntoView({ block: "end", behavior: "instant" });
+      }
+    } else stream.scrollTop = stream.scrollHeight;
     syncJump();
   }
 
@@ -253,6 +267,7 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
   }
 
   importantOnly.addEventListener("change", () => {
+    const previousPagePosition = pageScroll() ? window.scrollY : null;
     // A shorter page can clamp scrollY to zero and move the checkbox on screen.
     // Keep just enough space below the footer until normal scrolling fits again.
     if (window.scrollY) {
@@ -265,7 +280,7 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
     filterAnimation = null;
     syncFilter();
     const to = stream.getBoundingClientRect().height;
-    if (from && to && Math.abs(from - to) > 1 &&
+    if (!pageScroll() && from && to && Math.abs(from - to) > 1 &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const animation = stream.animate(
         [{ height: `${from}px` }, { height: `${to}px` }],
@@ -280,12 +295,22 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
       };
     }
     releasePageReserve();
-    scrollToEnd();
+    if (previousPagePosition === null) scrollToEnd();
+    else window.scrollTo({ top: previousPagePosition, behavior: "instant" });
   });
 
   stream.addEventListener("scroll", syncJump, { passive: true });
+  window.addEventListener("scroll", () => { if (pageScroll()) syncJump(); }, { passive: true });
+  window.addEventListener("log-scroll-mode-change", syncJump);
   jump.addEventListener("click", () => {
     stream.focus({ preventScroll: true });
+    if (pageScroll()) {
+      stream.scrollIntoView({
+        block: "end",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+      return;
+    }
     stream.scrollTo({
       top: stream.scrollHeight,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -347,7 +372,7 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
     const follow = stream.hidden || nearEnd();
     const previousCount = displayed.length;
     const previousVisible = importantOnly.checked ? importantCount : previousCount;
-    const previousPosition = previousCount && !follow ? stream.scrollTop : 0;
+    const previousPosition = previousCount && !follow ? (pageScroll() ? window.scrollY : stream.scrollTop) : 0;
     if (data.reset) {
       messages.replaceChildren();
       displayed = [];
@@ -365,9 +390,13 @@ export function createLiveLog(panel, onParty, onFirstMessages) {
     syncFilter();
     stream.hidden = !data.count;
     if (!previousCount && data.count) onFirstMessages();
-    if (follow) scrollToEnd();
-    else {
-      if (data.reset || !previousCount) stream.scrollTop = previousPosition;
+    if (follow) {
+      if (!(pageScroll() && !previousCount)) scrollToEnd();
+    } else {
+      if (data.reset && previousCount) {
+        if (pageScroll()) window.scrollTo({ top: previousPosition, behavior: "instant" });
+        else stream.scrollTop = previousPosition;
+      }
       // The next phase can promote an earlier whisper while adding no new
       // important rows at the tail. Compare the visible counts across resets.
       const visibleCount = importantOnly.checked ? importantCount : displayed.length;

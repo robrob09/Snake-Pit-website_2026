@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Стенд навигации · Змеиное логово</title>
+    <link rel="stylesheet" href="./lab.css">
+    <script type="module" src="./lab.js"></script>
+  </head>
+  <body>
+    <header class="lab-heading">
+      <div class="eyebrow">Змеиное логово · локальный стенд</div>
+      <h1>Навигация в низком окне</h1>
+      <p>Меняйте высоту разделённого экрана и сравнивайте поведение на страницах сайта.</p>
+    </header>
+    <main class="lab-layout">
+      <section class="controls" aria-label="Настройки эксперимента">
+        <h2>Параметры</h2>
+        <label>Страница
+          <select id="page">
+            <option value="party.html">Живой лог</option>
+            <option value="calculator.html">Калькулятор Сумрака</option>
+            <option value="freeze.html">Поиск мороза</option>
+            <option value="timeouts.html">Тайм-ауты</option>
+            <option value="developments.html">Наши разработки</option>
+            <option value="index.html">Главная</option>
+            <option value="news.html">Новости</option>
+            <option value="disclaimer.html">Отказ от ответственности</option>
+          </select>
+        </label>
+        <label>Навигация
+          <select id="mode">
+            <option value="auto">Автоматически по высоте</option>
+            <option value="normal">Обычная шапка</option>
+            <option value="compact">Компактная, для сравнения</option>
+          </select>
+        </label>
+        <label>Прокрутка живого лога
+          <select id="scroll">
+            <option value="auto">Страница при компактной шапке</option>
+            <option value="page">Вся страница</option>
+            <option value="pane">Отдельная область лога</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>Экран устройства</legend>
+          <div class="dimensions">
+            <label>Ширина, px <input id="width" type="number" min="240" value="390"></label>
+            <label>Высота, px <input id="height" type="number" min="160" value="844"></label>
+          </div>
+          <label class="check"><input id="split" type="checkbox" checked> Разделить экран</label>
+          <label>Доля браузера <output id="share-label">45%</output>
+            <input id="share" type="range" min="20" max="80" value="45">
+          </label>
+          <div class="presets">
+            <button type="button" data-preset="phone">Телефон</button>
+            <button type="button" data-preset="half">Пополам</button>
+            <button type="button" data-preset="low">Низкое окно</button>
+            <button type="button" data-preset="wide">Планшет</button>
+          </div>
+        </fieldset>
+        <div class="metrics" aria-live="polite">
+          <h2>Измерения</h2>
+          <dl>
+            <div><dt>Окно сайта</dt><dd id="viewport">—</dd></div>
+            <div><dt>Обычная шапка</dt><dd id="normal">—</dd></div>
+            <div><dt>Порог высоты</dt><dd id="threshold">—</dd></div>
+            <div><dt>Режим</dt><dd id="decision">—</dd></div>
+            <div><dt>Высота в потоке</dt><dd id="flow">—</dd></div>
+          </dl>
+          <p id="reason">Загрузка страницы.</p>
+          <details id="calculation" hidden>
+            <summary>Как рассчитан порог</summary>
+            <dl id="budget"></dl>
+          </details>
+        </div>
+        <div class="lab-actions">
+          <button type="button" id="show-log">К области лога</button>
+          <button type="button" id="new-message">Добавить сообщение</button>
+        </div>
+        <p class="hint">Данные лога вымышлены. Потяните разделитель в макете или измените долю браузера. Масштаб подгоняется под размер стенда.</p>
+      </section>
+      <section class="preview" aria-label="Предпросмотр устройства">
+        <div class="preview-heading"><span>Предпросмотр</span><span id="scale">—</span></div>
+        <div class="stage" id="stage">
+          <div class="scaled" id="scaled">
+            <div class="device" id="device">
+              <div class="browser-bar"><span class="dots">● ● ●</span><span class="address">snakepit.ru</span></div>
+              <iframe id="site" title="Страница сайта в экспериментальном окне"></iframe>
+              <div id="divider" class="divider" role="separator" aria-label="Изменить высоту браузера"><span></span></div>
+              <div id="other-app" class="other-app"><div class="app-icon">▤</div><span>Другое приложение</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

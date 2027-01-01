@@ -1,0 +1,108 @@
+/* Only injected by the local layout lab. */
+.site-header.is-lab-compact {
+  height: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.site-header.is-lab-compact .site-header__inner {
+  position: absolute;
+  inset: 5px 12px auto;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  gap: 8px;
+}
+
+.site-header.is-lab-compact .nav-links,
+.site-header.is-lab-compact .nav-link--developments {
+  display: none;
+}
+
+.site-header.is-lab-compact .nav-actions {
+  width: auto;
+  min-width: 0;
+  margin-left: auto;
+  gap: 6px;
+}
+
+.site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle) {
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--header-solid-bg) 90%, transparent);
+  opacity: 1;
+  pointer-events: auto;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle) img {
+  filter: opacity(.68);
+  transition: filter 180ms ease, opacity 180ms ease, transform 180ms ease;
+}
+
+.site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active, [aria-expanded="true"]),
+body.menu-open .site-header.is-lab-compact :is(.theme-toggle, .menu-toggle) {
+  opacity: 1;
+  background: var(--header-solid-bg);
+}
+
+.site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle):is(:hover, :focus, :active, [aria-expanded="true"]) img,
+body.menu-open .site-header.is-lab-compact :is(.theme-toggle, .menu-toggle) img {
+  filter: none;
+}
+
+.site-header.is-lab-compact .site-logo {
+  padding: 5px;
+}
+
+html:has(.site-header.is-lab-compact) {
+  --nav-height: 54px !important;
+}
+
+/* Keep the first heading clear of the floating controls. */
+body:has(.site-header.is-lab-compact) .party-tools {
+  padding-top: max(56px, clamp(24px, 4vw, 56px));
+}
+
+html[data-log-scroll="pane"] body:has(.site-header.is-lab-compact) .party-live__stream {
+  max-height: min(42rem, max(120px, calc(100dvh - 66px)));
+}
+
+.party-live__stream {
+  overscroll-behavior-y: auto;
+}
+
+.party-splitter,
+.party-live__filter {
+  scroll-margin-top: calc(var(--nav-height) + 12px);
+}
+
+html[data-log-scroll="page"] .party-live__stream {
+  height: auto !important;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+
+html[data-log-scroll="page"] .party-splitter {
+  display: none;
+}
+
+html[data-log-scroll="page"] .party-live__jump:not([hidden]) {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 20;
+  box-shadow: 0 4px 16px #0005;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle),
+  .site-header.is-lab-compact :is(.site-logo, .theme-toggle, .menu-toggle) img {
+    transition: none;
+  }
+}

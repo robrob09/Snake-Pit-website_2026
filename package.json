@@ -11,6 +11,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "lab:verify": "node design-lab/verify.mjs",
     "test:live": "node scripts/check-production.js",
     "lighthouse:chrome": "chrome-debug --port=9222 --headless=new",
     "lighthouse": "npm run lighthouse:mobile && npm run lighthouse:desktop",

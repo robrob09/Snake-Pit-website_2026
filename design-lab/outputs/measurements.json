@@ -1,0 +1,282 @@
+[
+  {
+    "pointer": "fine",
+    "page": "party",
+    "width": 320,
+    "header": 91,
+    "threshold": 577
+  },
+  {
+    "pointer": "fine",
+    "page": "calculator",
+    "width": 320,
+    "header": 91,
+    "threshold": 678
+  },
+  {
+    "pointer": "fine",
+    "page": "freeze",
+    "width": 320,
+    "header": 91,
+    "threshold": 692
+  },
+  {
+    "pointer": "fine",
+    "page": "timeouts",
+    "width": 320,
+    "header": 91,
+    "threshold": 537
+  },
+  {
+    "pointer": "fine",
+    "page": "developments",
+    "width": 320,
+    "header": 91,
+    "threshold": 537
+  },
+  {
+    "pointer": "fine",
+    "page": "party",
+    "width": 390,
+    "header": 91,
+    "threshold": 532
+  },
+  {
+    "pointer": "fine",
+    "page": "calculator",
+    "width": 390,
+    "header": 91,
+    "threshold": 620
+  },
+  {
+    "pointer": "fine",
+    "page": "freeze",
+    "width": 390,
+    "header": 91,
+    "threshold": 665
+  },
+  {
+    "pointer": "fine",
+    "page": "timeouts",
+    "width": 390,
+    "header": 91,
+    "threshold": 537
+  },
+  {
+    "pointer": "fine",
+    "page": "developments",
+    "width": 390,
+    "header": 91,
+    "threshold": 477
+  },
+  {
+    "pointer": "fine",
+    "page": "party",
+    "width": 768,
+    "header": 73,
+    "threshold": 457
+  },
+  {
+    "pointer": "fine",
+    "page": "calculator",
+    "width": 768,
+    "header": 73,
+    "threshold": 553
+  },
+  {
+    "pointer": "fine",
+    "page": "freeze",
+    "width": 768,
+    "header": 73,
+    "threshold": 569
+  },
+  {
+    "pointer": "fine",
+    "page": "timeouts",
+    "width": 768,
+    "header": 73,
+    "threshold": 556
+  },
+  {
+    "pointer": "fine",
+    "page": "developments",
+    "width": 768,
+    "header": 73,
+    "threshold": 479
+  },
+  {
+    "pointer": "fine",
+    "page": "party",
+    "width": 1024,
+    "header": 73,
+    "threshold": 457
+  },
+  {
+    "pointer": "fine",
+    "page": "calculator",
+    "width": 1024,
+    "header": 73,
+    "threshold": 599
+  },
+  {
+    "pointer": "fine",
+    "page": "freeze",
+    "width": 1024,
+    "header": 73,
+    "threshold": 615
+  },
+  {
+    "pointer": "fine",
+    "page": "timeouts",
+    "width": 1024,
+    "header": 73,
+    "threshold": 589
+  },
+  {
+    "pointer": "fine",
+    "page": "developments",
+    "width": 1024,
+    "header": 73,
+    "threshold": 556
+  },
+  {
+    "pointer": "coarse",
+    "page": "party",
+    "width": 320,
+    "header": 91,
+    "threshold": 544
+  },
+  {
+    "pointer": "coarse",
+    "page": "calculator",
+    "width": 320,
+    "header": 91,
+    "threshold": 647
+  },
+  {
+    "pointer": "coarse",
+    "page": "freeze",
+    "width": 320,
+    "header": 91,
+    "threshold": 692
+  },
+  {
+    "pointer": "coarse",
+    "page": "timeouts",
+    "width": 320,
+    "header": 91,
+    "threshold": 537
+  },
+  {
+    "pointer": "coarse",
+    "page": "developments",
+    "width": 320,
+    "header": 91,
+    "threshold": 518
+  },
+  {
+    "pointer": "coarse",
+    "page": "party",
+    "width": 390,
+    "header": 91,
+    "threshold": 544
+  },
+  {
+    "pointer": "coarse",
+    "page": "calculator",
+    "width": 390,
+    "header": 91,
+    "threshold": 620
+  },
+  {
+    "pointer": "coarse",
+    "page": "freeze",
+    "width": 390,
+    "header": 91,
+    "threshold": 665
+  },
+  {
+    "pointer": "coarse",
+    "page": "timeouts",
+    "width": 390,
+    "header": 91,
+    "threshold": 537
+  },
+  {
+    "pointer": "coarse",
+    "page": "developments",
+    "width": 390,
+    "header": 91,
+    "threshold": 477
+  },
+  {
+    "pointer": "coarse",
+    "page": "party",
+    "width": 412,
+    "header": 91,
+    "threshold": 545
+  },
+  {
+    "pointer": "coarse",
+    "page": "calculator",
+    "width": 412,
+    "header": 91,
+    "threshold": 620
+  },
+  {
+    "pointer": "coarse",
+    "page": "freeze",
+    "width": 412,
+    "header": 91,
+    "threshold": 636
+  },
+  {
+    "pointer": "coarse",
+    "page": "timeouts",
+    "width": 412,
+    "header": 91,
+    "threshold": 537
+  },
+  {
+    "pointer": "coarse",
+    "page": "developments",
+    "width": 412,
+    "header": 91,
+    "threshold": 477
+  },
+  {
+    "pointer": "coarse",
+    "page": "party",
+    "width": 768,
+    "header": 73,
+    "threshold": 469
+  },
+  {
+    "pointer": "coarse",
+    "page": "calculator",
+    "width": 768,
+    "header": 73,
+    "threshold": 553
+  },
+  {
+    "pointer": "coarse",
+    "page": "freeze",
+    "width": 768,
+    "header": 73,
+    "threshold": 569
+  },
+  {
+    "pointer": "coarse",
+    "page": "timeouts",
+    "width": 768,
+    "header": 73,
+    "threshold": 556
+  },
+  {
+    "pointer": "coarse",
+    "page": "developments",
+    "width": 768,
+    "header": 73,
+    "threshold": 479
+  }
+]

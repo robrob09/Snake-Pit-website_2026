@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Сравнение навигации</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #101923; color: #e5eef4; font: 16px/1.5 system-ui, sans-serif; }
+      main { padding: 28px; max-width: 1300px; margin: auto; }
+      .eyebrow { color: #8dd9bc; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+      h1 { margin: 4px 0; font-size: 32px; line-height: 1.2; }
+      .intro, figcaption, footer { color: #a9bdca; }
+      .intro { margin: 5px 0 22px; }
+      .examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      figure { margin: 0; min-width: 0; }
+      h2 { font-size: 17px; margin: 0 0 8px; }
+      img { display: block; width: 100%; height: auto; border: 1px solid #465b69; border-radius: 12px; }
+      figcaption { margin-top: 9px; font-size: 14px; }
+      footer { border-top: 1px solid #344655; margin-top: 20px; padding-top: 12px; font-size: 13px; }
+      @media (max-width: 760px) { .examples { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">ЗМЕИНОЕ ЛОГОВО · ЭКСПЕРИМЕНТ</div>
+      <h1>Навигация в низком окне</h1>
+      <p class="intro">Один и тот же живой лог при окне сайта 390 × 343 CSS px. Первые два снимка сделаны в начале страницы, третий после прокрутки.</p>
+      <div class="examples">
+        <figure>
+          <h2>Обычная шапка</h2>
+          <img src="./outputs/normal.png" alt="Обычная шапка и отдельная область лога">
+          <figcaption>Шапка занимает 91 px. Полоса навигации остаётся непрозрачной.</figcaption>
+        </figure>
+        <figure>
+          <h2>Компактная шапка</h2>
+          <img src="./outputs/compact.png" alt="Полупрозрачные кнопки поверх страницы и область лога">
+          <figcaption>Кнопки остаются по краям. Шапка занимает 0 px в потоке, зона кнопок составляет 54 px.</figcaption>
+        </figure>
+        <figure>
+          <h2>Прокрутка страницы</h2>
+          <img src="./outputs/page-scroll.png" alt="Компактная шапка и лог без отдельной прокручиваемой области">
+          <figcaption>Свайп или колесо прокручивает страницу из любой точки лога.</figcaption>
+        </figure>
+      </div>
+      <footer>Снимки локального стенда в Chromium. Сообщения вымышлены, оформление дней сохранено.</footer>
+    </main>
+  </body>
+</html>
