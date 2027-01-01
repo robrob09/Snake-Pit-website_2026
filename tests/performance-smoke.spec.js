@@ -438,7 +438,7 @@ test("images keep their proportions across every page and breakpoint", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("mobile navigation is opaque and the hero symbol uses the available space", async ({
+test("mobile navigation is transparent and the hero symbol uses the available space", async ({
   page,
 }) => {
   const errors = collectPageErrors(page);
@@ -513,7 +513,7 @@ test("mobile navigation is opaque and the hero symbol uses the available space",
       };
     });
 
-    expect(phoneHero.headerBackground).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+    expect(phoneHero.headerBackground).toBe("rgba(0, 0, 0, 0)");
     expect(phoneHero.headerBackdrop).toBe("none");
     expect(phoneHero.logoAboveKicker).toBe(true);
     expect(phoneHero.symbolDisplay).toBe("none");

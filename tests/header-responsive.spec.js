@@ -22,7 +22,7 @@ async function headerPixel(page) {
 }
 
 for (const theme of ["light", "dark"]) {
-  test(`header is opaque and stays on one row on every page (${theme})`, async ({ page }) => {
+  test(`header has two states and stays on one row on every page (${theme})`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
     const rgb = theme === "light" ? [246, 248, 243] : [5, 12, 22];
     for (const path of pages) {
@@ -52,20 +52,23 @@ for (const theme of ["light", "dark"]) {
           };
         });
         const label = `${path} at ${width}px`;
-        expect(layout.background, label).toBe(`rgb(${rgb.join(", ")})`);
+        const compact = width <= 680 || layout.links === false;
+        expect(layout.background, label).toBe(compact ? "rgba(0, 0, 0, 0)" : `rgb(${rgb.join(", ")})`);
         expect(layout.image, label).toBe("none");
         expect(layout.filter, label).toBe("none");
         expect(layout.opacity, label).toEqual(["1", "1", "1"]);
         expect(layout.logo, label).toBe(true);
-        expect(layout.links, label).toBe(width > 680);
-        expect(layout.developments, label).toBe(width > 680);
+        expect(layout.developments, label).toBe(layout.links);
+        if (width <= 680) expect(layout.links, label).toBe(false);
+        if (width >= 1024) expect(layout.links, label).toBe(true);
         expect(layout.fits, label).toBe(true);
         expect(layout.oneRow, label).toBe(true);
       }
       await page.setViewportSize({ width: 592, height: 844 });
-      expect(await headerPixel(page), path).toEqual([...rgb, 255]);
       await page.evaluate(() => window.scrollTo(0, 900));
-      expect(await headerPixel(page), `${path} after scrolling`).toEqual([...rgb, 255]);
+      await expect(page.locator(".site-header")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await page.setViewportSize({ width: 1440, height: 844 });
+      expect(await headerPixel(page), `${path} full header after scrolling`).toEqual([...rgb, 255]);
       await page.locator(".menu-toggle").click();
       await expect(page.locator('.side-menu a[href$="#rules"]')).toBeVisible();
       await expect(page.locator('.side-menu a[href="developments.html"]')).toBeVisible();

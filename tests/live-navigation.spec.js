@@ -6,6 +6,30 @@ const party = {
   started_at: "2026-07-14T13:58:00+03:00", is_over: false,
 };
 
+test("navigation switches at the measured content boundary and reveals controls on interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 1200 });
+  await page.goto("/developments.html");
+  const header = page.locator(".site-header");
+  await expect(header.locator(".nav-links")).toBeVisible();
+  const threshold = await page.evaluate(() => Math.ceil(
+    document.querySelector(".site-header").getBoundingClientRect().height +
+    document.querySelectorAll(".tool-choice")[2].getBoundingClientRect().bottom -
+    document.querySelector("main").getBoundingClientRect().top + 12
+  ));
+  await page.setViewportSize({ width: 1024, height: threshold - 1 });
+  await expect(header.locator(".nav-links")).toBeHidden();
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const logo = header.locator(".site-logo img");
+  await expect(logo).toHaveCSS("filter", "opacity(0.32)");
+  await header.locator(".site-logo").hover();
+  await expect(logo).toHaveCSS("filter", "none");
+  await header.locator(".menu-toggle").click();
+  await expect(logo).toHaveCSS("filter", "none");
+  await header.locator(".menu-toggle").click();
+  await page.setViewportSize({ width: 1024, height: threshold });
+  await expect(header.locator(".nav-links")).toBeVisible();
+});
+
 async function mockParty(page, gate = Promise.resolve()) {
   await page.route("**/api/v1/overview*", (route) => route.fulfill({
     headers: cors, json: {
